@@ -47,7 +47,7 @@ export default function Auth({ onAuthed }: { onAuthed: () => void }) {
   return (
     <div className="authwrap">
       <div style={{ textAlign: "center", marginBottom: 22 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "#4353D8", letterSpacing: ".04em" }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: "#1F639E", letterSpacing: ".04em" }}>
           ORDER CIRCUIT
         </div>
         <div className="mut" style={{ marginTop: 4 }}>

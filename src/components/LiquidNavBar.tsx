@@ -155,8 +155,8 @@ export default function LiquidNavBar({
        (sloshes) against the direction of travel and breathes gently. */
     const baseY = s.H - 7;
     const grad = ctx.createLinearGradient(0, baseY - 6, 0, s.H);
-    grad.addColorStop(0, "rgba(46,124,246,0.07)");
-    grad.addColorStop(1, "rgba(46,124,246,0.16)");
+    grad.addColorStop(0, "rgba(43,127,196,0.07)");
+    grad.addColorStop(1, "rgba(43,127,196,0.16)");
     ctx.beginPath();
     ctx.moveTo(0, s.H);
     for (let px = 0; px <= s.W; px += 8) {
@@ -187,9 +187,9 @@ export default function LiquidNavBar({
     const tr = neckLen < 2 ? 0 : R * clamp(0.6 - 0.34 * (neckLen / Math.max(1, maxNeck)), 0.16, 0.6);
 
     const fill = ctx.createLinearGradient(0, cy - R, 0, cy + R);
-    fill.addColorStop(0, "#93C2FF");
-    fill.addColorStop(0.45, "#55A0FA");
-    fill.addColorStop(1, "#2E7CF6");
+    fill.addColorStop(0, "#A8D6F5");
+    fill.addColorStop(0.45, "#5AA7DE");
+    fill.addColorStop(1, "#2B7FC4");
 
     ctx.save();
     ctx.translate(s.x, cy);
@@ -211,7 +211,7 @@ export default function LiquidNavBar({
       traceSmooth(ctx, union);
       ctx.fill();
     }
-    ctx.strokeStyle = "rgba(20,80,180,0.22)";
+    ctx.strokeStyle = "rgba(31,99,158,0.25)";
     ctx.lineWidth = 1;
     if (union !== null && union !== "separate") {
       traceSmooth(ctx, union);

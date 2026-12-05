@@ -99,7 +99,7 @@ export default function App() {
       )}
 
       <div className="navdock">
-        <LiquidNavBar accent="#2E7CF6" activeIndex={tab} onChange={setTab} />
+        <LiquidNavBar accent="#2B7FC4" activeIndex={tab} onChange={setTab} />
       </div>
     </>
   );
