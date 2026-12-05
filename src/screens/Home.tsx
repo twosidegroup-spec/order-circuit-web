@@ -86,7 +86,8 @@ function smoothPath(p: { x: number; y: number }[]): string {
   return d;
 }
 
-/** Soft area curve (ShopWave mini-chart): smooth line + gradient fill. */
+/** Soft area curve: thin 2px stroke, fill ≤16% of one hue, small end dot.
+    Quiet by design (glassmorphism-rules §6) — the number does the talking. */
 function AreaCurve({
   values,
   color,
@@ -116,73 +117,56 @@ function AreaCurve({
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity=".38" />
-          <stop offset="1" stopColor={color} stopOpacity=".03" />
+          <stop offset="0" stopColor={color} stopOpacity=".16" />
+          <stop offset="1" stopColor={color} stopOpacity=".02" />
         </linearGradient>
-        <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".16" stopColor="#fff" stopOpacity="1" />
-          <stop offset=".84" stopColor="#fff" stopOpacity="1" />
-          <stop offset="1" stopColor="#fff" stopOpacity=".3" />
-        </linearGradient>
-        <mask id={`${id}-m`}>
-          <rect width={w} height={h} fill={`url(#${id}-fade)`} />
-        </mask>
       </defs>
-      <path d={`${line} L ${w},${h} L 0,${h} Z`} fill={`url(#${id})`} stroke="none" mask={`url(#${id}-m)`} />
+      <path d={`${line} L ${w},${h} L 0,${h} Z`} fill={`url(#${id})`} stroke="none" />
       <path
         d={line}
         fill="none"
         stroke={color}
-        strokeWidth="2.6"
+        strokeOpacity=".8"
+        strokeWidth="2"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
       {last && (
-        <circle cx={last.x - 2} cy={last.y} r="3.2" fill={color} stroke="#fff" strokeWidth="1.6" />
+        <circle cx={last.x - 2} cy={last.y} r="2.6" fill={color} stroke="#fff" strokeWidth="1.4" />
       )}
     </svg>
   );
 }
 
-/** Mini donut of today's orders by real status bucket. */
-function StatusDonut({
-  segs,
-}: {
-  segs: { frac: number; color: string }[];
-}) {
-  const r = 25;
+/** Slim single-hue ring: share of today's orders already done.
+    One hue, thin ring, no centre clutter (rules §6). */
+function DoneRing({ done, total }: { done: number; total: number }) {
+  const r = 20;
   const c = 2 * Math.PI * r;
-  const live = segs.filter((s) => s.frac > 0);
-  let acc = 0;
+  const frac = total > 0 ? done / total : 0;
   return (
-    <div className="sc-donut">
-      <svg width="62" height="62" viewBox="0 0 62 62" aria-hidden="true">
-        <circle cx="31" cy="31" r={r} fill="none" stroke="rgba(120,165,195,.16)" strokeWidth="9" />
-        {live.map((s, i) => {
-          const start = acc;
-          acc += s.frac;
-          const gap = live.length > 1 ? 3 : 0;
-          const len = Math.max(0, s.frac * c - gap);
-          return (
-            <circle
-              key={i}
-              cx="31"
-              cy="31"
-              r={r}
-              fill="none"
-              stroke={s.color}
-              strokeWidth="9"
-              strokeDasharray={`${len.toFixed(1)} ${(c - len).toFixed(1)}`}
-              strokeDashoffset={(c * (0.25 - start)).toFixed(1)}
-            />
-          );
-        })}
-      </svg>
-      <span className="sc-donut-ico">
-        <TileIcon d={I.clipboard} color="#1D415A" />
-      </span>
-    </div>
+    <svg className="done-ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <linearGradient id="doneRingGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7CC0EE" />
+          <stop offset="1" stopColor="#2B7FC4" />
+        </linearGradient>
+      </defs>
+      <circle cx="24" cy="24" r={r} fill="none" stroke="rgba(43,127,196,.13)" strokeWidth="6" />
+      {frac > 0.01 && (
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          stroke="url(#doneRingGrad)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`${(Math.min(1, frac) * c).toFixed(1)} ${c.toFixed(1)}`}
+          transform="rotate(-90 24 24)"
+        />
+      )}
+    </svg>
   );
 }
 
@@ -203,34 +187,7 @@ function StockBars({ stocks }: { stocks: number[] }) {
   );
 }
 
-/** Layered soft wave along a stat card's bottom edge, in the card tint. */
-function Wave({ color }: { color: string }) {
-  return (
-    <svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-      <path
-        d="M0,24 C30,12 58,34 88,25 C118,16 142,32 172,23 C186,19 194,21 200,19 L200,48 L0,48 Z"
-        fill={color}
-        opacity=".11"
-      />
-      <path
-        d="M0,33 C34,23 62,40 96,32 C126,25 152,38 200,29 L200,48 L0,48 Z"
-        fill={color}
-        opacity=".17"
-      />
-    </svg>
-  );
-}
-
-interface Tint {
-  wash: string;
-  wave: string;
-  pillBg: string;
-  pillFg: string;
-}
-
 function StatCard({
-  tint,
-  orbCls,
   icon,
   label,
   pill,
@@ -239,39 +196,24 @@ function StatCard({
   visual,
   wide,
 }: {
-  tint: Tint;
-  orbCls: string;
   icon: React.ReactNode;
   label: string;
-  pill: string;
+  pill?: React.ReactNode;
   value: React.ReactNode;
   sub: string;
   visual: React.ReactNode;
   wide?: boolean;
 }) {
   return (
-    <div
-      className={`card scard${wide ? " wide" : ""}`}
-      style={{ "--wash": tint.wash } as React.CSSProperties}
-    >
-      <div className="sc-wave">
-        <Wave color={tint.wave} />
-      </div>
+    <div className={`card scard${wide ? " wide" : ""}`}>
       <div className="sc-head">
-        <span className={`tile ${orbCls}`}>{icon}</span>
+        <span className="tile">{icon}</span>
         <span className="sc-label">{label}</span>
-        <span
-          className="pill sc-pill"
-          style={{ background: tint.pillBg, color: tint.pillFg }}
-        >
-          {pill}
-        </span>
+        {pill}
       </div>
+      <div className="sc-num">{value}</div>
       <div className="sc-foot">
-        <div className="sc-val">
-          <div className="sc-num">{value}</div>
-          <div className="sc-sub">{sub}</div>
-        </div>
+        <div className="sc-sub">{sub}</div>
         <div className="sc-vis">{visual}</div>
       </div>
     </div>
@@ -337,7 +279,6 @@ export default function Home({
   const revToday = t.revenue_taka;
   const rev7Total = last7.reduce((s, d) => s + d.revenue, 0);
   const ringShare = rev7Total > 0 ? revToday / rev7Total : 0;
-  const ringPct = Math.round(ringShare * 100);
   const barMax = Math.max(...last7.map((d) => d.revenue), 1);
 
   /* Hero ring geometry */
@@ -359,15 +300,6 @@ export default function Home({
   }
   const bucketTotal =
     bucketCount.done + bucketCount.sent + bucketCount.fresh + bucketCount.flagged;
-  const donutSegs =
-    bucketTotal > 0
-      ? [
-          { frac: bucketCount.done / bucketTotal, color: "#34B36B" },
-          { frac: bucketCount.sent / bucketTotal, color: "#2B7FC4" },
-          { frac: bucketCount.fresh / bucketTotal, color: "#E8A33D" },
-          { frac: bucketCount.flagged / bucketTotal, color: "#E5484D" },
-        ]
-      : [];
 
   const stockOutList = products.filter((p) => p.stock === 0);
   const stockOut = stockOutList.length;
@@ -385,7 +317,7 @@ export default function Home({
   const initial = (shopName.trim()[0] ?? "S").toUpperCase();
 
   return (
-    <div className="page">
+    <div className="page home">
       <div className="greet">{greet}</div>
       <div className="shoprow">
         <div className="shop">{shopName}</div>
@@ -394,14 +326,16 @@ export default function Home({
         </button>
       </div>
 
-      {/* HERO — revenue ring + last-7-days bars (fitness-dashboard layout) */}
+      {/* HERO — revenue ring (the one hero visual) + quiet 7-day bars.
+          Flat text caps, no glass-on-glass pills, no bubble, no % pill:
+          the ring centre already carries today's amount (rules §4–§6). */}
       <div className="card hero">
         <div className="hero-top">
-          <span className="hero-pill">
+          <span className="hero-cap">
             <span className="hero-dot" />
             <span className="hero-shop">{shopName}</span>
           </span>
-          <span className="hero-pill">Last 7 days</span>
+          <span className="hero-cap muted">Last 7 days</span>
         </div>
         <div className="hero-main">
           <div className="hero-ringwrap">
@@ -413,7 +347,7 @@ export default function Home({
                   <stop offset="1" stopColor="#1E8FA8" />
                 </linearGradient>
               </defs>
-              <circle cx="70" cy="70" r={RR} fill="none" stroke="rgba(43,127,196,.13)" strokeWidth="13" />
+              <circle cx="70" cy="70" r={RR} fill="none" stroke="rgba(43,127,196,.12)" strokeWidth="11" />
               {ringShare > 0.004 && (
                 <circle
                   cx="70"
@@ -421,7 +355,7 @@ export default function Home({
                   r={RR}
                   fill="none"
                   stroke="url(#heroRingGrad)"
-                  strokeWidth="13"
+                  strokeWidth="11"
                   strokeLinecap="round"
                   strokeDasharray={`${(Math.min(1, ringShare) * RC).toFixed(1)} ${RC.toFixed(1)}`}
                   transform="rotate(-90 70 70)"
@@ -431,14 +365,10 @@ export default function Home({
             <div className="hero-centre">
               <div className="hero-amt">{taka(revToday)}</div>
               <div className="hero-lab">Revenue Today</div>
-              <span className="hero-share">{ringPct}%</span>
             </div>
           </div>
           <div className="hero-div" />
           <div className="hero-right">
-            <div className="hero-bubble-row">
-              <span className="hero-bubble">{taka(revToday)}</span>
-            </div>
             <div className="hero-bars">
               {last7.map((d, i) => (
                 <span
@@ -457,62 +387,52 @@ export default function Home({
         </div>
       </div>
 
-      {/* GRID — tinted glass stat cards */}
+      {/* GRID — one calm glass system: uniform orbs, one quiet visual
+          per card, pills only where they carry information (rules §3, §5) */}
       <div className="scards">
         <StatCard
-          tint={{ wash: "rgba(250,196,120,.30)", wave: "#F0A13E", pillBg: "#FDEBD3", pillFg: "#96660F" }}
-          orbCls="t-orange"
-          icon={<TileIcon d={I.trending} color="#B45F06" />}
+          icon={<TileIcon d={I.trending} color="#1F639E" />}
           label="Profit"
-          pill={t.profit_partial ? "Partial" : "Today"}
+          pill={t.profit_partial ? <span className="pill amber sc-pill">Partial</span> : undefined}
           value={taka(t.profit_taka)}
           sub="today"
-          visual={<AreaCurve values={last7.map((d) => d.profit)} color="#EE8F2C" id="curveProfit" />}
+          visual={<AreaCurve values={last7.map((d) => d.profit)} color="#2B7FC4" id="curveProfit" />}
         />
         <StatCard
-          tint={{ wash: "rgba(150,225,180,.32)", wave: "#3FB96F", pillBg: "#D9F3E0", pillFg: "#177245" }}
-          orbCls="t-green"
-          icon={<TileIcon d={I.clipboard} color="#177245" />}
+          icon={<TileIcon d={I.clipboard} color="#1F639E" />}
           label="Orders Today"
-          pill="Today"
           value={t.orders_today}
-          sub="today"
-          visual={<StatusDonut segs={donutSegs} />}
+          sub={bucketTotal > 0 ? `${bucketCount.done} of ${bucketTotal} done` : "today"}
+          visual={<DoneRing done={bucketCount.done} total={bucketTotal} />}
         />
         <StatCard
-          tint={{ wash: "rgba(150,205,245,.32)", wave: "#4A9BD8", pillBg: "#DCE9FD", pillFg: "#2456B8" }}
-          orbCls="t-sky"
-          icon={<TileIcon d={I.truck} color="#1D6FB8" />}
+          icon={<TileIcon d={I.truck} color="#1F639E" />}
           label="Deliveries Done"
-          pill="Today"
           value={t.deliveries_completed}
           sub="today"
           visual={<AreaCurve values={last7.map((d) => d.deliveries)} color="#2B7FC4" id="curveDeliv" />}
         />
         <StatCard
-          tint={{ wash: "rgba(200,185,250,.32)", wave: "#8B6FE8", pillBg: "#E7E1FD", pillFg: "#5B3ED6" }}
-          orbCls="t-violet"
-          icon={<TileIcon d={I.bag} color="#5B3ED6" />}
+          icon={<TileIcon d={I.bag} color="#1F639E" />}
           label="Items Sold"
-          pill="Today"
           value={t.items_sold}
           sub="today"
-          visual={<AreaCurve values={last7.map((d) => d.items)} color="#7A5AE0" id="curveItems" />}
+          visual={<AreaCurve values={last7.map((d) => d.items)} color="#2B7FC4" id="curveItems" />}
         />
       </div>
 
-      {/* STOCK OUT — full width */}
+      {/* STOCK OUT — full width; amber is semantic here, and only here */}
       <StatCard
         wide
-        tint={
-          stockOut > 0
-            ? { wash: "rgba(246,205,130,.32)", wave: "#E5A83E", pillBg: "#FBE7C6", pillFg: "#96660F" }
-            : { wash: "rgba(246,205,130,.32)", wave: "#E5A83E", pillBg: "#D9F3E0", pillFg: "#177245" }
-        }
-        orbCls="t-amber"
         icon={<TileIcon d={I.packageX} color="#96660F" />}
         label="Stock Out Products"
-        pill={stockOut > 0 ? "Low stock" : "All stocked"}
+        pill={
+          stockOut > 0 ? (
+            <span className="pill amber sc-pill">Low stock</span>
+          ) : (
+            <span className="pill green sc-pill">All stocked</span>
+          )
+        }
         value={stockOut}
         sub="products out of stock"
         visual={<StockBars stocks={lowStockStocks} />}
