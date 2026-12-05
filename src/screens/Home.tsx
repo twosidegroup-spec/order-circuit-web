@@ -1,7 +1,6 @@
 import * as React from "react";
-import { api, taka, timeOf, type AnalyticsDay } from "../api";
+import { api, taka, timeOf } from "../api";
 import { useLoad, Loading, ErrorState, orderBucket, bucketPill } from "../ui";
-import PeakChart from "../components/PeakChart";
 
 /* Small inline icons for the KPI tiles (lucide path data, no library). */
 function TileIcon({ d, color }: { d: React.ReactNode; color: string }) {
@@ -71,12 +70,6 @@ const I = {
   ),
 };
 
-function dayLabel(isoDate: string): string {
-  const d = new Date(isoDate + "T00:00:00");
-  if (isNaN(d.getTime())) return isoDate;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
 export default function Home({
   shopName,
   onSeeAll,
@@ -98,27 +91,13 @@ export default function Home({
     return { analytics, orders, products, deliveries };
   });
 
-  const [period, setPeriod] = React.useState("Weekly");
-  const chartWrapRef = React.useRef<HTMLDivElement>(null);
-  const [chartW, setChartW] = React.useState(340);
-  React.useEffect(() => {
-    const el = chartWrapRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      setChartW(Math.max(260, Math.min(420, el.clientWidth)));
-    });
-    ro.observe(el);
-    setChartW(Math.max(260, Math.min(420, el.clientWidth)));
-    return () => ro.disconnect();
-  }, []);
-
   if (loading) return <div className="page"><Loading text="Loading your shop…" /></div>;
   if (error || !data)
     return <div className="page"><ErrorState error={error} onRetry={reload} /></div>;
 
   const { analytics, orders, products, deliveries } = data;
   const t = analytics.today;
-  const series: AnalyticsDay[] = analytics.series ?? [];
+  const series = analytics.series ?? [];
 
   // Revenue delta pill: today vs yesterday, both read from the real series.
   const byDate = new Map(series.map((d) => [d.date, d]));
@@ -138,26 +117,6 @@ export default function Home({
   }
 
   const stockOut = products.filter((p) => p.stock === 0).length;
-
-  // PeakChart data: Weekly = last 7 days; Monthly = the full 30-day series.
-  const isWeekly = period === "Weekly";
-  const slice = isWeekly ? series.slice(-7) : series;
-  const chartData = slice.map((d) => d.revenue_taka);
-  const chartLabels = slice.map((d) => dayLabel(d.date));
-  const total = chartData.reduce((a, b) => a + b, 0);
-  let trend: "up" | "down" | "none" = "none";
-  let caption = "Last 30 days";
-  if (isWeekly) {
-    const prev = series.slice(-14, -7);
-    const prevTotal = prev.reduce((a, d) => a + d.revenue_taka, 0);
-    if (prev.length === 7 && prevTotal > 0) {
-      const pct = Math.round(((total - prevTotal) / prevTotal) * 100);
-      trend = pct >= 0 ? "up" : "down";
-      caption = `${Math.abs(pct)}% ${pct >= 0 ? "increase" : "decrease"} vs previous week`;
-    } else {
-      caption = "Last 7 days";
-    }
-  }
 
   const delByOrder = new Map(deliveries.map((d) => [d.order_id, d]));
   const recent = [...orders]
@@ -225,31 +184,6 @@ export default function Home({
             {stockOut > 0 && <span className="pill amber">Low</span>}
           </div>
         </div>
-      </div>
-
-      <div className="chart-frame" ref={chartWrapRef}>
-        {chartData.length > 0 ? (
-          <PeakChart
-            data={chartData}
-            labels={chartLabels}
-            value={total}
-            valueSuffix="৳"
-            formatValue={(v) => taka(Math.round(v))}
-            title="Total revenue"
-            caption={caption}
-            trend={trend}
-            updatedText="Live shop data"
-            periods={["Weekly", "Monthly"]}
-            period={period}
-            onPeriodChange={setPeriod}
-            backdrop={false}
-            width={chartW}
-          />
-        ) : (
-          <div className="card empty" style={{ width: "100%" }}>
-            No sales data yet — the revenue chart appears once orders complete.
-          </div>
-        )}
       </div>
 
       <div className="secrow">

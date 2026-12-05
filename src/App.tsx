@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, loadToken, clearToken, warmUp } from "./api";
-import CrestTabBar from "./components/CrestTabBar";
+import LiquidNavBar from "./components/LiquidNavBar";
 import { GlassFilter } from "./components/LiquidButton";
 import Auth from "./screens/Auth";
 import Home from "./screens/Home";
@@ -102,7 +102,7 @@ export default function App() {
       )}
 
       <div className="navdock">
-        <CrestTabBar accent="#2E7CF6" theme="light" activeIndex={tab} onChange={setTab} />
+        <LiquidNavBar accent="#2E7CF6" activeIndex={tab} onChange={setTab} />
       </div>
       <GlassFilter />
     </>
