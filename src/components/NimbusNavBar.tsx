@@ -19,7 +19,7 @@ import {
   HouseIcon, OrdersIcon, ProductsIcon, DeliveryIcon, MoreIcon, type IconType,
 } from "./icons";
 
-export type NimbusNavItem = { label: string; icon: IconType };
+export type NimbusNavItem = { label: string; icon?: IconType };
 
 export const DEFAULT_ITEMS: NimbusNavItem[] = [
   { label: "Home", icon: HouseIcon },
@@ -35,6 +35,10 @@ export type NimbusNavBarProps = {
   onChange?: (index: number) => void;
   ariaLabel?: string;
   className?: string;
+  /** "nav" = the bottom dock bar (icon + label, 58px items);
+      "tabs" = a full-width segmented tab row (labels only, 40px items)
+      — the SAME water engine, sized for a top filter bar. */
+  variant?: "nav" | "tabs";
 };
 
 /* ------------------------------------------------------------------ */
@@ -207,6 +211,7 @@ export default function NimbusNavBar({
   onChange,
   ariaLabel = "Sections",
   className = "",
+  variant = "nav",
 }: NimbusNavBarProps) {
   const current = clampIdx(activeIndex ?? 0, items.length);
 
@@ -603,7 +608,7 @@ export default function NimbusNavBar({
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className={`nimbus-nav ${className}`}
+      className={`nimbus-nav ${variant === "tabs" ? "nimbus-tabs" : ""} ${className}`}
       data-tone="light"
       data-gl="off"
       onKeyDown={onKeyDown}
@@ -620,9 +625,11 @@ export default function NimbusNavBar({
           aria-current={i === current ? "page" : undefined}
           onClick={(e) => onItemClick(e, i)}
         >
-          <span className="nv-ico" ref={(el) => { iconRefs.current[i] = el; }}>
-            <Icon strokeWidth={2} focusable="false" />
-          </span>
+          {Icon && (
+            <span className="nv-ico" ref={(el) => { iconRefs.current[i] = el; }}>
+              <Icon strokeWidth={2} focusable="false" />
+            </span>
+          )}
           <span className="nimbus-label">{label}</span>
         </button>
       ))}

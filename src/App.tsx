@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api, loadToken, clearToken, warmUp } from "./api";
 import NimbusNavBar from "./components/NimbusNavBar";
+import GlassFilter from "./components/GlassFilter";
 import Auth from "./screens/Auth";
 import Home from "./screens/Home";
 import Orders, { OrderDetailSheet } from "./screens/Orders";
@@ -65,6 +66,7 @@ export default function App() {
   if (!authed) {
     return (
       <>
+        <GlassFilter />
         <Auth onAuthed={() => setAuthed(true)} />
       </>
     );
@@ -72,6 +74,7 @@ export default function App() {
 
   return (
     <>
+      <GlassFilter />
       {tab === 0 && (
         <Home
           shopName={shopName}

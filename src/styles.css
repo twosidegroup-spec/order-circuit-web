@@ -41,6 +41,30 @@
   --orb-bg: radial-gradient(circle at 32% 20%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, .62) 46%, rgba(190, 226, 250, .60) 100%);
   --orb-shadow: inset 0 2px 4px rgba(255, 255, 255, 1), inset 0 -6px 11px rgba(88, 148, 198, .24),
     inset 3px 1px 6px rgba(255, 255, 255, .55), 0 13px 24px rgba(64, 105, 138, .22), 0 3px 8px rgba(64, 105, 138, .12);
+  /* Liquid Glass Button recipe — the owner's own component (button.tsx,
+     supplied 2026-12-05): the long layered inset-shadow stack, verbatim,
+     plus the #container-glass SVG displacement as the backdrop where
+     Chromium paints SVG backdrop filters (blur glass elsewhere). ONE
+     recipe for every button; two tints (blue-water primary, clear). */
+  --liquid-stack: 0 0 6px rgba(0, 0, 0, .03), 0 2px 6px rgba(0, 0, 0, .08),
+    inset 3px 3px 0.5px -3px rgba(0, 0, 0, .9), inset -3px -3px 0.5px -3px rgba(0, 0, 0, .85),
+    inset 1px 1px 1px -0.5px rgba(0, 0, 0, .6), inset -1px -1px 1px -0.5px rgba(0, 0, 0, .6),
+    inset 0 0 6px 6px rgba(0, 0, 0, .12), inset 0 0 2px 2px rgba(0, 0, 0, .06),
+    0 0 12px rgba(255, 255, 255, .15);
+  --liquid-backdrop: blur(14px) saturate(1.45) brightness(1.03);
+  --liquid-clear-bg: linear-gradient(180deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .30) 52%, rgba(208, 236, 252, .42) 100%);
+  /* Blue-water tint of the same recipe: BIOM's deep stops (the Revenue
+     card family) at near-full alpha so white text holds >= 4.5:1
+     (mid-stop #1F639E measures ~6.3:1), with the recipe's white sheen
+     confined to the top edge. */
+  --liquid-blue-bg: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, rgba(33, 114, 183, .95) 0%, rgba(31, 99, 158, .97) 58%, rgba(26, 90, 143, .98) 100%);
+}
+
+@supports (backdrop-filter: url(#container-glass)) {
+  :root {
+    --liquid-backdrop: url(#container-glass) blur(2px) saturate(1.45) brightness(1.03);
+  }
 }
 
 html, body { height: 100%; }
@@ -75,10 +99,14 @@ input, select, textarea { font-family: inherit; }
 .pagetitle { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .iconchip {
-  width: 42px; height: 42px; border-radius: 50%; background: var(--orb-bg); border: 1px solid rgba(255, 255, 255, .98); cursor: pointer;
-  box-shadow: var(--orb-shadow); color: var(--ink-soft);
+  width: 42px; height: 42px; border-radius: 50%; background: var(--liquid-clear-bg); border: 1px solid rgba(255, 255, 255, .55); cursor: pointer;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: var(--liquid-stack); color: var(--ink-soft);
   display: flex; align-items: center; justify-content: center;
+  transition: transform .2s ease;
 }
+.iconchip:active { transform: scale(.93); }
 
 .card {
   background: var(--glass-bg);
@@ -164,22 +192,8 @@ input, select, textarea { font-family: inherit; }
 .st.grey { background: rgba(255, 255, 255, .55); color: var(--ink-soft); }
 .st.violet { background: #E7E1FD; color: #5B3ED6; }
 
-/* segmented filter */
-.segmented {
-  display: flex; background: var(--glass-bg); border: var(--glass-border); border-radius: 999px;
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
-  padding: 4px; box-shadow: var(--glass-shadow); gap: 2px;
-}
-.segmented button {
-  flex: 1; border: 0; background: transparent; padding: 9px 0; border-radius: 999px;
-  font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all .2s ease;
-}
-.segmented button.on {
-  background: var(--blue-paint); color: #fff; border: 1px solid rgba(196, 231, 253, .65);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .85), inset 0 -3px 8px rgba(14, 74, 128, .38),
-    0 8px 16px rgba(43, 127, 196, .35);
-}
+/* (The old flat .segmented filter was replaced by the Nimbus liquid
+   tab bar — see .nimbus-tabs in the Nimbus section below.) */
 
 /* generic list cards */
 .stack { display: flex; flex-direction: column; gap: 12px; }
@@ -191,29 +205,43 @@ input, select, textarea { font-family: inherit; }
 .listcard .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; gap: 10px; }
 .listcard .total { font-size: 16px; font-weight: 800; }
 
+/* ---- Buttons: the owner's Liquid Glass Button recipe, applied to
+   EVERY action button (owner order 2026-12-05). One recipe — the
+   layered inset-shadow stack + refracting glass backdrop — in two
+   tints: blue-water for primary actions, clear glass for the rest.
+   .btn.soft and .btn.ghost are the clear tint; .btn.danger is the
+   same recipe in a rose tint. ---- */
 .btn {
+  position: relative;
   cursor: pointer; border-radius: 999px; font-weight: 700;
-  padding: 9px 18px; font-size: 13.5px; transition: filter .15s ease, transform .15s ease;
+  padding: 9px 18px; font-size: 13.5px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  background: var(--liquid-clear-bg); color: var(--ink);
+  -webkit-backdrop-filter: var(--liquid-backdrop);
+  backdrop-filter: var(--liquid-backdrop);
+  box-shadow: var(--liquid-stack);
+  transition: transform .3s ease, opacity .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: scale(1.03); }
 }
 .btn:active { transform: scale(.97); }
 .btn.primary {
-  background: var(--blue-paint); color: #fff;
-  border: 1px solid rgba(196, 231, 253, .65);
-  box-shadow: var(--blue-paint-shadow);
+  background: var(--liquid-blue-bg); color: #fff;
+  border-color: rgba(196, 231, 253, .55);
+  box-shadow: var(--liquid-stack), 0 12px 24px rgba(43, 127, 196, .38), 0 4px 10px rgba(31, 99, 158, .22);
 }
 .btn.soft {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .78) 52%, rgba(208, 236, 252, .8) 100%);
-  border: 1px solid rgba(255, 255, 255, .98); color: var(--ink);
-  box-shadow: inset 0 2px 0 #fff, inset 0 -3px 7px rgba(88, 148, 198, .20), inset 1px 0 3px rgba(255, 255, 255, .5),
-    0 10px 20px rgba(64, 105, 138, .16), 0 3px 8px rgba(64, 105, 138, .10);
+  background: var(--liquid-clear-bg); color: var(--ink);
 }
-.btn.ghost { background: transparent; border: 0; color: var(--muted); box-shadow: none; }
+.btn.ghost { background: var(--liquid-clear-bg); color: var(--ink-soft); }
 .btn.danger {
-  background: rgba(252, 228, 236, .8); color: #9C1C44;
-  border: 1px solid rgba(255, 255, 255, .8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 6px 14px rgba(190, 42, 91, .12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, rgba(253, 214, 226, .88) 0%, rgba(250, 196, 214, .82) 100%);
+  color: #9C1C44; border-color: rgba(255, 255, 255, .6);
 }
 .btn:disabled { opacity: .55; cursor: default; }
+.btn:disabled:hover { transform: none; }
 .btn.small { padding: 6px 13px; font-size: 12.5px; }
 
 /* forms */
@@ -245,14 +273,21 @@ textarea.input { resize: vertical; min-height: 74px; }
 @keyframes sheetup { from { transform: translateY(36px); opacity: .4; } to { transform: none; opacity: 1; } }
 .sheet h3 { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
 
-/* stepper */
+/* stepper — small liquid-glass circles (the button recipe at chip
+   size; the blur path of the recipe, as in the source's fallback) */
 .stepper { display: flex; align-items: center; gap: 9px; }
 .stepper button {
-  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rim); background: var(--glass-mid);
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55);
+  background: var(--liquid-clear-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
   font-size: 16px; font-weight: 700; color: var(--ink-soft); cursor: pointer; line-height: 1;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .9), 0 4px 10px rgba(64, 105, 138, .10);
+  box-shadow: var(--liquid-stack);
   display: flex; align-items: center; justify-content: center;
+  transition: transform .2s ease, opacity .2s ease;
 }
+.stepper button:active { transform: scale(.93); }
+.stepper button:disabled { opacity: .5; cursor: default; }
 .stepper .qty { font-size: 16.5px; font-weight: 800; min-width: 26px; text-align: center; }
 
 /* misc */
@@ -333,10 +368,17 @@ textarea.input { resize: vertical; min-height: 74px; }
 .chatbar .input { flex: 1; }
 .sugchips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
 .sugchips button {
-  border: 1px solid var(--rim); background: rgba(255, 255, 255, .55); border-radius: 999px; padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, .55); background: var(--liquid-clear-bg); border-radius: 999px; padding: 7px 12px;
   font-size: 12.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 10px rgba(64, 105, 138, .08);
+  -webkit-backdrop-filter: var(--liquid-backdrop);
+  backdrop-filter: var(--liquid-backdrop);
+  box-shadow: var(--liquid-stack);
+  transition: transform .3s ease;
 }
+@media (hover: hover) and (pointer: fine) {
+  .sugchips button:hover { transform: scale(1.04); }
+}
+.sugchips button:active { transform: scale(.96); }
 
 /* menu list (More) */
 .menurow {
@@ -357,16 +399,21 @@ textarea.input { resize: vertical; min-height: 74px; }
 .switchrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--divider); }
 .switchrow:last-child { border-bottom: none; }
 .tgl {
-  width: 46px; height: 27px; border-radius: 999px; border: 0; cursor: pointer; flex: none;
-  background: rgba(120, 165, 195, .35); position: relative; transition: background .2s ease;
+  width: 46px; height: 27px; border-radius: 999px; cursor: pointer; flex: none;
+  border: 1px solid rgba(255, 255, 255, .55);
+  background: var(--liquid-clear-bg); position: relative; transition: background .2s ease;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: var(--liquid-stack);
 }
 .tgl::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px;
-  border-radius: 50%; background: #fff; transition: left .2s ease;
-  box-shadow: 0 2px 5px rgba(64, 105, 138, .25);
+  content: ""; position: absolute; top: 2px; left: 2px; width: 21px; height: 21px;
+  border-radius: 50%; transition: left .2s ease;
+  background: radial-gradient(circle at 32% 22%, #fff 0%, rgba(255, 255, 255, .85) 55%, rgba(190, 226, 250, .8) 100%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 1), inset 0 -2px 4px rgba(88, 148, 198, .28), 0 2px 5px rgba(64, 105, 138, .28);
 }
-.tgl.on { background: var(--blue); }
-.tgl.on::after { left: 22px; }
+.tgl.on { background: var(--liquid-blue-bg); }
+.tgl.on::after { left: 21px; }
 
 /* ---- Nimbus UI · LiquidNavbar "Waterline" — the owner's own component,
    ported from the BIOM v122 vanilla port. The pill is CLEAR glass
@@ -440,6 +487,23 @@ textarea.input { resize: vertical; min-height: 74px; }
 .nimbus-nav .nav-item.active { background: transparent; box-shadow: none; }
 .nimbus-nav .nav-item:focus-visible { outline: 2px solid #00A2FF; outline-offset: 2px; }
 .nimbus-label { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+/* ---- Nimbus as a TOP segmented tab bar (Orders filter, owner order
+   2026-12-05): the SAME water engine and clear pill, full-width and
+   shorter, labels only. The water lens is the items' own capsule
+   (radius = item height / 2), so it settles as a wide lens over the
+   selected filter and stretches/splits/merges between filters exactly
+   like the bottom bar — no sliding pill, no travelling ball. ---- */
+.nimbus-tabs {
+  width: 100%;
+  padding: 5px;
+}
+.nimbus-tabs .nav-item {
+  height: 40px;
+  flex-direction: row;
+  gap: 0;
+}
+.nimbus-tabs .nimbus-label { font-size: 13.5px; font-weight: 700; letter-spacing: 0; }
+.nimbus-tabs .nimbus-drop { top: 5px; bottom: 5px; }
 /* per-icon tap fx (the component's own) */
 .nv-ico { position: relative; display: inline-flex; flex: none; line-height: 0; }
 .nv-ico svg { width: 24px; height: 24px; display: block; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }

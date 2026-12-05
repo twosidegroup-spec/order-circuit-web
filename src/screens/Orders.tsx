@@ -7,6 +7,7 @@ import {
   Sheet, useLoad, Loading, ErrorState, act,
   orderBucket, bucketPill, deliveryPill, itemsLine, type OrderBucket,
 } from "../ui";
+import NimbusNavBar from "../components/NimbusNavBar";
 
 /* ============================ order detail ============================ */
 
@@ -402,13 +403,13 @@ export default function Orders() {
           + New order
         </button>
       </div>
-      <div className="segmented" role="tablist" aria-label="Order filter">
-        {FILTERS.map((f) => (
-          <button key={f.key} className={filter === f.key ? "on" : ""} onClick={() => setFilter(f.key)}>
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <NimbusNavBar
+        variant="tabs"
+        ariaLabel="Order filter"
+        items={FILTERS.map((f) => ({ label: f.label }))}
+        activeIndex={Math.max(0, FILTERS.findIndex((f) => f.key === filter))}
+        onChange={(i) => setFilter(FILTERS[i].key)}
+      />
 
       {loading && <Loading text="Loading orders…" />}
       {error !== null && error !== undefined && !data && <ErrorState error={error} onRetry={reload} />}
