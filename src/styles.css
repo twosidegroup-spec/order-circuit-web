@@ -24,11 +24,17 @@
   --glass-mid: rgba(255, 255, 255, .46);
   --shadow-card: 0 10px 22px rgba(64, 105, 138, .12);
   --shadow-soft: 0 12px 28px rgba(64, 105, 138, .14);
-  --divider: rgba(120, 165, 195, .18);
+  /* T-09: dividers are ink at low alpha — a tinted divider is a colour leak */
+  --divider: rgba(8, 28, 44, .08);
+  /* FIX 3 tiers: solid plate for every scrolling list; shared tokens */
+  --plate: rgba(255, 255, 255, .92);
+  --r-card: 26px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
   --accent: #2B7FC4;
   --accent-deep: #1F639E;
-  /* BIOM .glass panel recipe */
-  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .66) 55%, rgba(255, 255, 255, .78));
+  /* BIOM .glass panel recipe — plate stops .88/.74/.82 (T-14: the
+     mid-stop never dips under the 70% text-plate floor) */
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .74) 55%, rgba(255, 255, 255, .82));
   --glass-border: 1px solid rgba(255, 255, 255, .9);
   --glass-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, .95), inset -1px -1px 0 rgba(255, 255, 255, .28), var(--shadow-card);
   /* BIOM blue glass paint (primary buttons, active states) */
@@ -91,15 +97,18 @@ input, select, textarea { font-family: inherit; }
 .shoprow { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
 .shop { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
 .avatar {
+  position: relative;
   width: 42px; height: 42px; border-radius: 50%; background: var(--orb-bg); border: 1px solid rgba(255, 255, 255, .98);
   box-shadow: var(--orb-shadow); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   font-weight: 800; font-size: 16px; color: var(--blue-deep);
 }
+.avatar::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; } /* 42px visual → 44px hit */
 
 .pagetitle { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .iconchip {
+  position: relative;
   width: 42px; height: 42px; border-radius: 50%; background: var(--liquid-clear-bg); border: 1px solid rgba(110, 160, 200, .42); cursor: pointer;
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
@@ -107,6 +116,7 @@ input, select, textarea { font-family: inherit; }
   display: flex; align-items: center; justify-content: center;
   transition: transform .2s ease;
 }
+.iconchip::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; } /* 42px visual → 44px hit */
 .iconchip:active { transform: scale(.93); }
 
 .card {
@@ -170,6 +180,10 @@ input, select, textarea { font-family: inherit; }
 .secrow h2 { font-size: 16.5px; font-weight: 700; }
 .secrow button.link, .linkbtn {
   background: none; border: 0; font-size: 13px; color: var(--blue-deep); font-weight: 700; cursor: pointer;
+  /* FIX 2: text links still carry a 44px hit height — padding grows
+     the target, negative margins keep the visual row where it was */
+  min-height: 44px; display: inline-flex; align-items: center;
+  padding: 12px 6px; margin: -12px 0;
 }
 
 /* order rows */
@@ -219,7 +233,9 @@ input, select, textarea { font-family: inherit; }
 .btn {
   position: relative;
   cursor: pointer; border-radius: 999px; font-weight: 700;
-  padding: 9px 18px; font-size: 13.5px;
+  /* FIX 2: the hit floor is 44px+ — buttons carry a 48px min-height */
+  min-height: 48px; padding: 12px 20px; font-size: 13.5px;
+  display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid rgba(110, 160, 200, .45);
   background: var(--liquid-clear-bg); color: var(--ink);
   -webkit-backdrop-filter: var(--liquid-backdrop);
@@ -250,7 +266,26 @@ input, select, textarea { font-family: inherit; }
 }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn:disabled:hover { transform: none; }
-.btn.small { padding: 6px 13px; font-size: 12.5px; }
+.btn.small { min-height: 40px; padding: 9px 14px; font-size: 12.5px; position: relative; }
+.btn.small::after { content: ""; position: absolute; inset: -2px 0; } /* 40px visual → 44px hit */
+
+/* FIX 1 / T-20 — ONE global two-tone focus ring: a single-colour ring
+   vanishes on half of any glass field, so the ring is white first,
+   accent second. No interactive class ships without a focus style. */
+.btn:focus-visible, .btn.small:focus-visible,
+.menurow:focus-visible, .orow:focus-visible,
+.stepper button:focus-visible, .tgl:focus-visible,
+.chip:focus-visible, .iconchip:focus-visible,
+.avatar:focus-visible, .needs-seg:focus-visible,
+.secrow button.link:focus-visible, .linkbtn:focus-visible,
+a:focus-visible, [role="button"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px var(--blue);
+  position: relative; z-index: 1;
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; box-shadow: none; }
+}
 
 /* forms */
 .field { margin-bottom: 13px; }
@@ -260,7 +295,7 @@ input, select, textarea { font-family: inherit; }
   padding: 11px 13px; font-size: 14.5px; color: var(--ink); outline: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
 }
-.input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(43, 127, 196, .16), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(43, 127, 196, .25), inset 0 1px 0 rgba(255, 255, 255, .8); }
 textarea.input { resize: vertical; min-height: 74px; }
 
 /* bottom sheet — BIOM keeps live blur on its modals */
@@ -285,6 +320,7 @@ textarea.input { resize: vertical; min-height: 74px; }
    size; the blur path of the recipe, as in the source's fallback) */
 .stepper { display: flex; align-items: center; gap: 9px; }
 .stepper button {
+  position: relative;
   width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(110, 160, 200, .42);
   background: var(--liquid-clear-bg);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
@@ -294,6 +330,7 @@ textarea.input { resize: vertical; min-height: 74px; }
   display: flex; align-items: center; justify-content: center;
   transition: transform .2s ease, opacity .2s ease;
 }
+.stepper button::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; } /* 30px visual → 44px hit */
 .stepper button:active { transform: scale(.93); }
 .stepper button:disabled { opacity: .5; cursor: default; }
 .stepper .qty { font-size: 16.5px; font-weight: 800; min-width: 26px; text-align: center; }
@@ -310,7 +347,25 @@ textarea.input { resize: vertical; min-height: 74px; }
   border-radius: 14px; padding: 11px 13px;
   font-size: 13px; margin-bottom: 13px; line-height: 1.5;
 }
-.empty { text-align: center; padding: 38px 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+/* FIX 4 — the empty-state component: orb → headline naming what
+   BELONGS here → ≤2-line body → ONE primary action inside the block. */
+.empty {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 28px 22px;
+  color: var(--muted); font-size: 14px; line-height: 1.55;
+}
+.empty .e-orb {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 20%, #FFF, rgba(255, 255, 255, .62) 46%, rgba(190, 226, 250, .60));
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, .95), 0 8px 18px rgba(64, 105, 138, .14);
+  display: grid; place-items: center; margin-bottom: 12px;
+}
+.empty .e-orb svg { width: 26px; height: 26px; }
+.empty h3 { font-size: 16px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+.empty p { font-size: 13px; font-weight: 500; color: var(--muted); line-height: 1.45; max-width: 280px; margin: 0; }
+.empty .btn { margin-top: 14px; }
+.empty .e-link { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--blue-deep); }
 .spinner {
   width: 34px; height: 34px; border-radius: 50%; margin: 0 auto;
   border: 3.5px solid #CFE4F6; border-top-color: var(--blue);
@@ -323,10 +378,12 @@ textarea.input { resize: vertical; min-height: 74px; }
 
 .chips { display: flex; gap: 7px; flex-wrap: wrap; }
 .chip {
+  position: relative; min-height: 36px; display: inline-flex; align-items: center;
   font-size: 12px; font-weight: 600; background: rgba(255, 255, 255, .55); color: var(--ink-soft);
   border: 1px solid rgba(255, 255, 255, .8);
   padding: 5px 11px; border-radius: 999px;
 }
+.chip::after { content: ""; position: absolute; inset: -4px 0; } /* →44px hit height */
 
 /* trail */
 .trail { display: flex; flex-direction: column; gap: 0; }
@@ -452,6 +509,7 @@ textarea.input { resize: vertical; min-height: 74px; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 10px rgba(64, 105, 138, .12);
 }
 .switchrow:last-child { border-bottom: none; }
+.tgl::before { content: ""; position: absolute; inset: -8px 0; } /* 27px visual → 43px+ hit zone */
 .tgl {
   width: 46px; height: 27px; border-radius: 999px; cursor: pointer; flex: none;
   border: 1px solid rgba(110, 160, 200, .42);
@@ -597,62 +655,83 @@ textarea.input { resize: vertical; min-height: 74px; }
    identity is the icon glyph in --blue-deep inside a uniform glass orb;
    amber appears only as semantic low-stock information (§3). No waves,
    no washes, no glass-on-glass, one quiet visual per card (§4–§6). ---- */
+/* T-15: pools are built at blur 64px (band 60–100), cores ≤.38 sky /
+   ≤.30 mint, diameters 340–380px — an under-blurred pool shows a halo
+   edge and the glass reads as a plastic box. */
 .home::before,
 .home::after {
   content: ""; position: fixed; border-radius: 50%; pointer-events: none; z-index: -1;
-  filter: blur(28px);
+  filter: blur(64px);
 }
 .home::before {
-  width: 340px; height: 340px; top: -110px; right: -80px;
-  background: radial-gradient(circle, rgba(96, 178, 242, .44) 0%, rgba(96, 178, 242, 0) 65%);
+  width: 360px; height: 360px; top: -110px; right: -80px;
+  background: radial-gradient(circle, rgba(125, 190, 245, .38) 0%, rgba(125, 190, 245, 0) 65%);
 }
 .home::after {
-  width: 320px; height: 320px; top: 52%; left: -140px;
-  background: radial-gradient(circle, rgba(130, 224, 192, .27) 0%, rgba(130, 224, 192, 0) 65%);
+  width: 360px; height: 360px; top: 52%; left: -140px;
+  background: radial-gradient(circle, rgba(160, 235, 205, .30) 0%, rgba(160, 235, 205, 0) 65%);
 }
+/* T-03: every numeral on Home is tabular — money columns never jitter */
+.home { font-variant-numeric: tabular-nums; }
 .home .card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .65) 55%, rgba(255, 255, 255, .75));
+  /* T-14 plate stops .88/.74/.82 · T-11 Home radii unify at 26px ·
+     T-16 blur allocation: this glass tier serves hero + KPI cards only */
+  background: linear-gradient(135deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .74) 55%, rgba(255, 255, 255, .82));
   -webkit-backdrop-filter: blur(20px) saturate(1.5);
   backdrop-filter: blur(20px) saturate(1.5);
+  border-radius: 26px;
   box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, .95),
     inset -1px -1px 0 rgba(31, 99, 158, .05),
     0 14px 30px rgba(64, 105, 138, .13);
 }
 .home .tile { background: var(--orb-bg); }
 
-/* Hero */
-.hero { margin-top: 20px; padding: 17px 18px 18px; border-radius: 26px; }
+/* Needs-you strip (genre law 15): tasks before metrics. A SOLID plate
+   (no live blur — the blur budget stays with hero + KPI cards), shown
+   only while a real count exists; every segment is a 44px door. */
+.needs {
+  margin-top: 16px; display: flex; align-items: center; gap: 12px;
+  background: var(--plate); border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 26px; padding: 8px 10px 8px 16px;
+  box-shadow: var(--shadow-card);
+}
+.needs-lab { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.needs-items { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.needs-seg {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(110, 160, 200, .35); background: rgba(255, 255, 255, .65);
+  font-size: 12.5px; font-weight: 700; color: var(--ink-soft); font-family: inherit;
+}
+.needs-badge {
+  background: #E5484D; color: #fff; font-size: 11px; font-weight: 800;
+  min-width: 21px; height: 21px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 6px;
+}
+.needs-amt { color: #12507F; font-weight: 800; }
+
+/* Hero — T-12: the ring is the ONLY visual (the 7-bar block and its
+   drop shadow, T-13, are gone); T-07: the decorative green dot is
+   deleted — green is a semantic, not a decoration. */
+.hero { margin-top: 16px; padding: 17px 18px 18px; border-radius: 26px; }
 .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .hero-cap {
   display: inline-flex; align-items: center; gap: 7px;
   font-size: 12px; font-weight: 700; color: var(--ink-soft); white-space: nowrap;
 }
 .hero-cap.muted { color: var(--muted); font-weight: 600; }
-.hero-dot { width: 7px; height: 7px; border-radius: 50%; background: #34B36B; flex: none; box-shadow: 0 0 0 3px rgba(52, 179, 107, .16); }
 .hero-shop { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
-.hero-main { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
-.hero-ringwrap { position: relative; width: 138px; height: 138px; flex: none; }
+.hero-main { display: flex; align-items: center; justify-content: center; margin-top: 12px; }
+.hero-ringwrap { position: relative; width: 148px; height: 148px; flex: none; }
 .hero-ringwrap svg { display: block; }
 .hero-centre {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; padding: 0 20px;
 }
-.hero-amt { font-size: 23px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+/* T-02: the hero amount is the biggest type on screen */
+.hero-amt { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
 .hero-lab { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 3px; }
-.hero-div { width: 1px; align-self: stretch; background: var(--divider); flex: none; }
-.hero-right { flex: 1; min-width: 0; }
-.hero-bars { display: flex; align-items: flex-end; gap: 6px; height: 84px; }
-.hbar {
-  flex: 1; min-width: 0; border-radius: 7px 7px 3px 3px;
-  background: linear-gradient(180deg, rgba(110, 178, 235, .34), rgba(110, 178, 235, .18));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
-}
-.hbar.today {
-  background: linear-gradient(180deg, #7CC0EE 0%, #2B7FC4 100%);
-  box-shadow: 0 5px 12px rgba(43, 127, 196, .28), inset 0 1px 0 rgba(255, 255, 255, .5);
-}
-.hero-labels { display: flex; gap: 6px; margin-top: 6px; }
-.hero-labels span { flex: 1; text-align: center; font-size: 10px; font-weight: 600; color: var(--muted); }
+.hero-sub { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 10px; }
 
 /* Stat cards */
 .scards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
@@ -664,23 +743,107 @@ textarea.input { resize: vertical; min-height: 74px; }
 .sc-head { display: flex; align-items: center; gap: 9px; }
 .sc-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.15; }
 .sc-pill { margin-left: auto; flex: none; }
-.sc-num { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: auto; padding-top: 12px; }
+/* T-02: KPI numbers at the 28px metric step (hero stays biggest) */
+.sc-num { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: auto; padding-top: 12px; }
 .sc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 7px; }
 .sc-sub { font-size: 11.5px; font-weight: 600; color: var(--muted); flex: 1; min-width: 0; }
-.sc-vis { flex: none; height: 44px; display: flex; align-items: center; justify-content: flex-end; }
-.sc-curve { width: 76px; height: 36px; display: block; }
+/* T-10: ONE visual box, 76×40, identical on every stat card */
+.sc-vis { flex: none; width: 76px; height: 40px; display: flex; align-items: center; justify-content: flex-end; }
+.sc-curve { width: 76px; height: 40px; display: block; }
 .done-ring { display: block; }
-.sc-stockbars { display: flex; align-items: flex-end; gap: 4px; height: 40px; }
+.sc-stockbars { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+/* T-08: ALL stock bars amber — no blue inside the amber card */
 .sc-stockbars span {
   width: 8px; border-radius: 4px 4px 2px 2px;
-  background: linear-gradient(180deg, rgba(110, 178, 235, .55), rgba(110, 178, 235, .30));
+  background: linear-gradient(180deg, rgba(240, 178, 84, .85), rgba(229, 168, 62, .65));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
 }
-.sc-stockbars span.zero { background: linear-gradient(180deg, rgba(240, 178, 84, .85), rgba(229, 168, 62, .65)); }
+.sc-stockbars span.zero { background: #C77F1A; }
 
+/* Stock-out alert strip — a solid warm plate, never glass; it renders
+   only while stock-outs exist (genre demotion of the old KPI card). */
+.alert-strip {
+  margin-top: 14px; display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255, 250, 238, .97), rgba(255, 243, 219, .95));
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: var(--shadow-card);
+}
+.alert-strip .tile {
+  background: radial-gradient(circle at 32% 20%, #fff 0%, rgba(255, 255, 255, .62) 46%, rgba(246, 205, 150, .78) 100%);
+}
+.as-main { min-width: 0; }
+.as-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.as-sub { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.as-num { margin-left: auto; font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: #96660F; flex: none; }
+.alert-strip .sc-vis { margin-left: 2px; }
+
+/* T-01 — THE BLOCKER FIX: Recent Orders is ONE solid plate card.
+   No backdrop-filter, rows transparent INSIDE it on ink hairlines. */
+.home .orders-card {
+  background: var(--plate);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 10px 22px rgba(64, 105, 138, .10);
+  padding: 6px 16px;
+}
+.home .orow { border-bottom: 1px solid rgba(8, 28, 44, .06); }
+.home .orow:last-child { border-bottom: none; }
+
+/* T-17 — Home entrances: fade + rise 20px, spring-300/25 class timing
+   (0.5s easeOutQuint curve), 50ms stagger via --d, transform/opacity
+   only, fully off under reduced-motion. */
+.home .rise { animation: home-rise .5s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes home-rise {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .rise { animation: none; }
+}
+
+/* FIX 5 — skeleton component: shape-matched silhouettes on SOLID
+   plates. No backdrop-filter on any skeleton block, ever. */
+.skl {
+  border-radius: var(--r-card); background: var(--plate);
+  padding: 16px 18px; position: relative; overflow: hidden;
+}
+.skl .bar { height: 12px; border-radius: 6px; background: rgba(8, 28, 44, .08); }
+.skl .bar.t { height: 15px; }
+.skl .bar.s { height: 10px; }
+.skl .dot { width: 34px; height: 34px; border-radius: 50%; background: rgba(8, 28, 44, .08); flex: none; }
+.skl::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5) 50%, transparent);
+  background-size: 200% 100%; animation: skl-sweep 1.5s linear infinite;
+}
+@keyframes skl-sweep { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+@media (prefers-reduced-motion: reduce) { .skl::after { animation: none; } }
+.screen-in { animation: screen-in 180ms var(--ease) both; }
+@keyframes screen-in { from { opacity: 0; } to { opacity: 1; } }
+/* Home skeleton shapes (T-19) */
+.skl.dot { border-radius: 50%; background: rgba(8, 28, 44, .08); }
+.skl-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.skl-top .skl::after { display: none; }
+.skl-hero { margin-top: 20px; display: flex; flex-direction: column; align-items: center; padding: 22px 18px; }
+.skl-ring { width: 148px; height: 148px; border-radius: 50%; background: rgba(8, 28, 44, .07); margin-top: 14px; }
+.skl-stat { min-height: 152px; display: flex; flex-direction: column; gap: 10px; }
+.skl-orders { margin-top: 14px; display: flex; flex-direction: column; gap: 16px; }
+.skl-row { display: flex; align-items: center; gap: 12px; }
+.skl-grow { flex: 1; min-width: 0; }
+
+/* FIX 3 / T-21 — fallbacks are app-wide, not Home-only: every glass
+   surface ships a solid form for reduced-transparency, extra
+   contrast, forced-colors and weak GPUs. */
 @media (prefers-reduced-transparency: reduce) {
-  .home .card {
-    background: rgba(255, 255, 255, .96);
+  .card, .sheet, .bubble.bot, .listcard, .orders-card {
     -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: rgba(255, 255, 255, .96);
   }
+}
+@media (prefers-contrast: more) {
+  .card, .sheet, .listcard { background: rgba(255, 255, 255, .97); }
+}
+@media (forced-colors: active) {
+  .card, .sheet, .listcard, .btn, .bubble { border: 1px solid CanvasText; }
+  .home .orders-card, .needs, .alert-strip { border: 1px solid CanvasText; }
 }

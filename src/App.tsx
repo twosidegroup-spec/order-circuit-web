@@ -82,6 +82,8 @@ export default function App() {
           onSeeAll={() => setTab(1)}
           onOpenOrder={(id) => setOpenOrderId(id)}
           onAvatar={() => setTab(4)}
+          onNeedsYou={() => setTab(4)}
+          onCod={() => setTab(3)}
         />
       )}
       {tab === 1 && <Orders />}

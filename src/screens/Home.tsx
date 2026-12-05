@@ -63,6 +63,9 @@ const I = {
   ),
 };
 
+/* Entrance stagger (T-17): each rising block carries its delay in --d. */
+const dly = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+
 /* ------------------------------------------------------------------ */
 /* Small data-visuals — every shape below is drawn from the real       */
 /* analytics series / orders list passed in. Nothing is decorative:    */
@@ -87,7 +90,8 @@ function smoothPath(p: { x: number; y: number }[]): string {
 }
 
 /** Soft area curve: thin 2px stroke, fill ≤16% of one hue, small end dot.
-    Quiet by design (glassmorphism-rules §6) — the number does the talking. */
+    Quiet by design (glassmorphism-rules §6) — the number does the talking.
+    Rendered inside the one shared visual box, 76×40 (T-10). */
 function AreaCurve({
   values,
   color,
@@ -139,38 +143,40 @@ function AreaCurve({
 }
 
 /** Slim single-hue ring: share of today's orders already done.
-    One hue, thin ring, no centre clutter (rules §6). */
+    One blue family only (T-06), 40×40 in the shared visual box (T-10). */
 function DoneRing({ done, total }: { done: number; total: number }) {
-  const r = 20;
+  const r = 17;
   const c = 2 * Math.PI * r;
   const frac = total > 0 ? done / total : 0;
   return (
-    <svg className="done-ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+    <svg className="done-ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
       <defs>
         <linearGradient id="doneRingGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7CC0EE" />
-          <stop offset="1" stopColor="#2B7FC4" />
+          <stop offset=".55" stopColor="#2B7FC4" />
+          <stop offset="1" stopColor="#2172B7" />
         </linearGradient>
       </defs>
-      <circle cx="24" cy="24" r={r} fill="none" stroke="rgba(43,127,196,.13)" strokeWidth="6" />
+      <circle cx="20" cy="20" r={r} fill="none" stroke="rgba(43,127,196,.13)" strokeWidth="5.5" />
       {frac > 0.01 && (
         <circle
-          cx="24"
-          cy="24"
+          cx="20"
+          cy="20"
           r={r}
           fill="none"
           stroke="url(#doneRingGrad)"
-          strokeWidth="6"
+          strokeWidth="5.5"
           strokeLinecap="round"
           strokeDasharray={`${(Math.min(1, frac) * c).toFixed(1)} ${c.toFixed(1)}`}
-          transform="rotate(-90 24 24)"
+          transform="rotate(-90 20 20)"
         />
       )}
     </svg>
   );
 }
 
-/** Small bars of low-stock products' remaining stock (amber card). */
+/** Small bars of low-stock products' remaining stock. ALL amber —
+    the stock card speaks one semantic colour (T-08). */
 function StockBars({ stocks }: { stocks: number[] }) {
   const vals = (stocks.length ? stocks : [0, 0, 0, 0, 0]).slice(0, 7);
   const max = Math.max(...vals, 1);
@@ -194,18 +200,18 @@ function StatCard({
   value,
   sub,
   visual,
-  wide,
+  enter,
 }: {
   icon: React.ReactNode;
   label: string;
   pill?: React.ReactNode;
   value: React.ReactNode;
-  sub: string;
+  sub?: string;
   visual: React.ReactNode;
-  wide?: boolean;
+  enter?: number;
 }) {
   return (
-    <div className={`card scard${wide ? " wide" : ""}`}>
+    <div className="card scard rise" style={enter !== undefined ? dly(enter) : undefined}>
       <div className="sc-head">
         <span className="tile">{icon}</span>
         <span className="sc-label">{label}</span>
@@ -213,8 +219,53 @@ function StatCard({
       </div>
       <div className="sc-num">{value}</div>
       <div className="sc-foot">
-        <div className="sc-sub">{sub}</div>
+        {/* T-04: a sub-line exists only when it carries real information. */}
+        {sub ? <div className="sc-sub">{sub}</div> : <div className="sc-sub" />}
         <div className="sc-vis">{visual}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Shape-matched skeleton for waits over 1s (T-19 / FIX 5): solid
+    plates only, never a backdrop-filter, shimmer sweep 1.5s. */
+function HomeSkeleton() {
+  return (
+    <div className="page home" aria-busy="true" aria-label="Loading your shop">
+      <div className="skl-top">
+        <div className="skl" style={{ padding: 0, background: "transparent", overflow: "visible" }}>
+          <div className="bar s" style={{ width: 92 }} />
+          <div className="bar t" style={{ width: 150, marginTop: 8 }} />
+        </div>
+        <div className="skl dot" style={{ width: 42, height: 42, padding: 0 }} />
+      </div>
+      <div className="skl skl-hero">
+        <div className="bar" style={{ width: "42%" }} />
+        <div className="skl-ring" />
+        <div className="bar s" style={{ width: "30%", marginTop: 12 }} />
+      </div>
+      <div className="scards">
+        {[0, 1, 2, 3].map((i) => (
+          <div className="skl skl-stat" key={i}>
+            <div className="dot" />
+            <div className="bar" style={{ width: "55%" }} />
+            <div className="bar t" style={{ width: "68%", marginTop: "auto" }} />
+          </div>
+        ))}
+      </div>
+      <div className="skl skl-orders">
+        {[0, 1, 2].map((i) => (
+          <div className="skl-row" key={i}>
+            <div className="dot" />
+            <div className="skl-grow">
+              <div className="bar" style={{ width: "58%" }} />
+              <div className="bar s" style={{ width: "38%", marginTop: 6 }} />
+            </div>
+            <div className="bar" style={{ width: 52 }} />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -232,27 +283,52 @@ export default function Home({
   onSeeAll,
   onOpenOrder,
   onAvatar,
+  onNeedsYou,
+  onCod,
 }: {
   shopName: string;
   onSeeAll: () => void;
   onOpenOrder: (id: number) => void;
   onAvatar: () => void;
+  onNeedsYou?: () => void;
+  onCod?: () => void;
 }) {
   const { data, error, loading, reload } = useLoad(async () => {
-    const [analytics, orders, products, deliveries] = await Promise.all([
+    const [analytics, orders, products, deliveries, team] = await Promise.all([
       api.analytics(30),
       api.orders(),
       api.products(),
       api.deliveries(),
+      /* The approvals count is real engine data; if that one call
+         fails the strip simply stays hidden — never a guessed number. */
+      api.teamStatus().catch(() => null),
     ]);
-    return { analytics, orders, products, deliveries };
+    return { analytics, orders, products, deliveries, team };
   });
 
-  if (loading) return <div className="page"><Loading text="Loading your shop…" /></div>;
+  /* T-19 wait law: under 1s the spinner stays; past 1s the skeleton. */
+  const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => {
+    if (!loading) {
+      setSlow(false);
+      return;
+    }
+    const id = setTimeout(() => setSlow(true), 1000);
+    return () => clearTimeout(id);
+  }, [loading]);
+
+  if (loading)
+    return slow ? (
+      <HomeSkeleton />
+    ) : (
+      <div className="page">
+        <Loading text="Loading your shop…" />
+      </div>
+    );
   if (error || !data)
     return <div className="page"><ErrorState error={error} onRetry={reload} /></div>;
 
-  const { analytics, orders, products, deliveries } = data;
+  const { analytics, orders, products, deliveries, team } = data;
   const t = analytics.today;
   const series = analytics.series ?? [];
   const byDate = new Map<string, AnalyticsDay>(series.map((d) => [d.date, d]));
@@ -279,13 +355,14 @@ export default function Home({
   const revToday = t.revenue_taka;
   const rev7Total = last7.reduce((s, d) => s + d.revenue, 0);
   const ringShare = rev7Total > 0 ? revToday / rev7Total : 0;
-  const barMax = Math.max(...last7.map((d) => d.revenue), 1);
+  const items7 = last7.reduce((s, d) => s + d.items, 0);
+  const deliveries7 = last7.reduce((s, d) => s + d.deliveries, 0);
 
-  /* Hero ring geometry */
-  const RR = 60;
+  /* Hero ring geometry — ONE hero visual, 148px (T-12) */
+  const RR = 62;
   const RC = 2 * Math.PI * RR;
 
-  /* Today's orders by real status bucket — for the Orders donut. */
+  /* Today's orders by real status bucket — for the Orders ring. */
   const delByOrder = new Map(deliveries.map((d) => [d.order_id, d]));
   const todayOrders = orders.filter(
     (o) => o.created_at && o.created_at.slice(0, 10) === t.date
@@ -307,6 +384,26 @@ export default function Home({
     .filter((p) => p.low_stock)
     .map((p) => p.stock)
     .sort((a, b) => a - b);
+  /* "Running low" counts only products that still have stock — the
+     stock-outs are already named by the strip's own headline count. */
+  const runningLow = lowStockStocks.filter((s) => s > 0).length;
+
+  /* "Needs you" facts (genre pass, R4.2): real counts only. COD to
+     collect = cash on deliveries already moving (booked → delivered)
+     whose COD has not been collected yet. */
+  const pendingApprovals = team?.pending_approvals ?? 0;
+  const codStatuses = new Set(["BOOKED", "HANDED_OVER", "IN_TRANSIT", "DELIVERED"]);
+  const codDue = deliveries.filter(
+    (d) => codStatuses.has(d.status) && !d.cod_collected && d.cod_amount_taka > 0
+  );
+  const codToCollect = codDue.reduce((s, d) => s + d.cod_amount_taka, 0);
+  const showNeeds = pendingApprovals > 0 || codToCollect > 0;
+
+  /* Honest sub-lines only (T-04) — no "today" filler anywhere. */
+  const profitSub =
+    revToday > 0 ? `${Math.round((t.profit_taka / revToday) * 100)}% of revenue` : undefined;
+  const ordersSub =
+    bucketTotal > 0 ? `${bucketCount.done} of ${bucketTotal} done` : undefined;
 
   const recent = [...orders]
     .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
@@ -317,7 +414,7 @@ export default function Home({
   const initial = (shopName.trim()[0] ?? "S").toUpperCase();
 
   return (
-    <div className="page home">
+    <div className="page home screen-in">
       <div className="greet">{greet}</div>
       <div className="shoprow">
         <div className="shop">{shopName}</div>
@@ -326,39 +423,60 @@ export default function Home({
         </button>
       </div>
 
-      {/* HERO — revenue ring (the one hero visual) + quiet 7-day bars.
-          Flat text caps, no glass-on-glass pills, no bubble, no % pill:
-          the ring centre already carries today's amount (rules §4–§6). */}
-      <div className="card hero">
+      {/* NEEDS YOU — tasks before metrics (genre law 15). Rendered only
+          when a real count exists; each segment is a door. */}
+      {showNeeds && (
+        <div className="needs rise" style={dly(0)}>
+          <span className="needs-lab">Needs you</span>
+          <div className="needs-items">
+            {pendingApprovals > 0 && (
+              <button className="needs-seg" onClick={onNeedsYou}>
+                <span className="needs-badge">{pendingApprovals}</span>
+                <span>{pendingApprovals === 1 ? "approval waiting" : "approvals waiting"}</span>
+              </button>
+            )}
+            {codToCollect > 0 && (
+              <button className="needs-seg" onClick={onCod}>
+                <span className="needs-amt">{taka(codToCollect)}</span>
+                <span>COD to collect</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* HERO — the revenue ring is the ONE hero visual (T-12); its
+          centre carries today's amount, the biggest type on screen
+          (T-02), and the line under it names the ring's denominator. */}
+      <div className="card hero rise" style={dly(60)}>
         <div className="hero-top">
           <span className="hero-cap">
-            <span className="hero-dot" />
             <span className="hero-shop">{shopName}</span>
           </span>
           <span className="hero-cap muted">Last 7 days</span>
         </div>
         <div className="hero-main">
           <div className="hero-ringwrap">
-            <svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true">
+            <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
               <defs>
                 <linearGradient id="heroRingGrad" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" stopColor="#7CC0EE" />
                   <stop offset=".55" stopColor="#2B7FC4" />
-                  <stop offset="1" stopColor="#1E8FA8" />
+                  <stop offset="1" stopColor="#2172B7" />
                 </linearGradient>
               </defs>
-              <circle cx="70" cy="70" r={RR} fill="none" stroke="rgba(43,127,196,.12)" strokeWidth="11" />
+              <circle cx="74" cy="74" r={RR} fill="none" stroke="rgba(43,127,196,.12)" strokeWidth="12" />
               {ringShare > 0.004 && (
                 <circle
-                  cx="70"
-                  cy="70"
+                  cx="74"
+                  cy="74"
                   r={RR}
                   fill="none"
                   stroke="url(#heroRingGrad)"
-                  strokeWidth="11"
+                  strokeWidth="12"
                   strokeLinecap="round"
                   strokeDasharray={`${(Math.min(1, ringShare) * RC).toFixed(1)} ${RC.toFixed(1)}`}
-                  transform="rotate(-90 70 70)"
+                  transform="rotate(-90 74 74)"
                 />
               )}
             </svg>
@@ -367,85 +485,94 @@ export default function Home({
               <div className="hero-lab">Revenue Today</div>
             </div>
           </div>
-          <div className="hero-div" />
-          <div className="hero-right">
-            <div className="hero-bars">
-              {last7.map((d, i) => (
-                <span
-                  key={d.key}
-                  className={`hbar${i === 6 ? " today" : ""}`}
-                  style={{ height: `${Math.max(7, (d.revenue / barMax) * 100)}%` }}
-                />
-              ))}
-            </div>
-            <div className="hero-labels">
-              {last7.map((d) => (
-                <span key={d.key}>{d.dayNum}</span>
-              ))}
-            </div>
-          </div>
         </div>
+        {rev7Total > 0 && (
+          <div className="hero-sub">of {taka(rev7Total)} in the last 7 days</div>
+        )}
       </div>
 
-      {/* GRID — one calm glass system: uniform orbs, one quiet visual
-          per card, pills only where they carry information (rules §3, §5) */}
+      {/* GRID — exactly four headline KPIs (genre budget). One calm
+          glass system, one quiet visual per card in the shared 76×40
+          box, sub-lines only where they carry real information. */}
       <div className="scards">
         <StatCard
           icon={<TileIcon d={I.trending} color="#1F639E" />}
           label="Profit"
           pill={t.profit_partial ? <span className="pill amber sc-pill">Partial</span> : undefined}
           value={taka(t.profit_taka)}
-          sub="today"
+          sub={profitSub}
           visual={<AreaCurve values={last7.map((d) => d.profit)} color="#2B7FC4" id="curveProfit" />}
+          enter={120}
         />
         <StatCard
           icon={<TileIcon d={I.clipboard} color="#1F639E" />}
           label="Orders Today"
           value={t.orders_today}
-          sub={bucketTotal > 0 ? `${bucketCount.done} of ${bucketTotal} done` : "today"}
+          sub={ordersSub}
           visual={<DoneRing done={bucketCount.done} total={bucketTotal} />}
+          enter={170}
         />
         <StatCard
           icon={<TileIcon d={I.truck} color="#1F639E" />}
           label="Deliveries Done"
           value={t.deliveries_completed}
-          sub="today"
+          sub={`7-day total ${deliveries7}`}
           visual={<AreaCurve values={last7.map((d) => d.deliveries)} color="#2B7FC4" id="curveDeliv" />}
+          enter={220}
         />
         <StatCard
           icon={<TileIcon d={I.bag} color="#1F639E" />}
           label="Items Sold"
           value={t.items_sold}
-          sub="today"
+          sub={`7-day total ${items7}`}
           visual={<AreaCurve values={last7.map((d) => d.items)} color="#2B7FC4" id="curveItems" />}
+          enter={270}
         />
       </div>
 
-      {/* STOCK OUT — full width; amber is semantic here, and only here */}
-      <StatCard
-        wide
-        icon={<TileIcon d={I.packageX} color="#96660F" />}
-        label="Stock Out Products"
-        pill={
-          stockOut > 0 ? (
-            <span className="pill amber sc-pill">Low stock</span>
-          ) : (
-            <span className="pill green sc-pill">All stocked</span>
-          )
-        }
-        value={stockOut}
-        sub="products out of stock"
-        visual={<StockBars stocks={lowStockStocks} />}
-      />
+      {/* STOCK OUT — demoted from a KPI card to an alert strip (genre
+          pass); it exists only while stock-outs actually exist. */}
+      {stockOut > 0 && (
+        <div className="alert-strip rise" style={dly(320)}>
+          <span className="tile">
+            <TileIcon d={I.packageX} color="#96660F" />
+          </span>
+          <div className="as-main">
+            <div className="as-label">Stock Out</div>
+            <div className="as-sub">
+              {stockOut} {stockOut === 1 ? "product" : "products"} out of stock
+              {runningLow > 0 ? ` · ${runningLow} running low` : ""}
+            </div>
+          </div>
+          <div className="as-num">{stockOut}</div>
+          {lowStockStocks.length > 0 && (
+            <div className="sc-vis">
+              <StockBars stocks={lowStockStocks} />
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="secrow">
+      <div className="secrow rise" style={dly(340)}>
         <h2>Recent Orders</h2>
         <button className="link" onClick={onSeeAll}>See all</button>
       </div>
-      <div className="card orders-card">
+      {/* T-01 (the blocker): Recent Orders is ONE solid plate — no live
+          blur, rows transparent inside it on hairlines. */}
+      <div className="card orders-card rise" style={dly(380)}>
         {recent.length === 0 ? (
           <div className="empty">
-            No orders yet. Orders arrive through your public order page and channels — or add one from the Orders tab.
+            <span className="e-orb">
+              <TileIcon d={I.clipboard} color="#1F639E" />
+            </span>
+            <h3>Orders will appear here</h3>
+            <p>
+              Orders from your public order page and channels land here
+              automatically.
+            </p>
+            <button className="btn primary" onClick={onSeeAll}>
+              Add an order
+            </button>
           </div>
         ) : (
           recent.map((o) => {
