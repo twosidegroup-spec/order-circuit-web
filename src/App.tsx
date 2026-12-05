@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, loadToken, clearToken, warmUp } from "./api";
-import LiquidNavBar from "./components/LiquidNavBar";
+import NimbusNavBar from "./components/NimbusNavBar";
 import Auth from "./screens/Auth";
 import Home from "./screens/Home";
 import Orders, { OrderDetailSheet } from "./screens/Orders";
@@ -99,7 +99,7 @@ export default function App() {
       )}
 
       <div className="navdock">
-        <LiquidNavBar accent="#2B7FC4" activeIndex={tab} onChange={setTab} />
+        <NimbusNavBar activeIndex={tab} onChange={setTab} />
       </div>
     </>
   );

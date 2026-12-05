@@ -368,56 +368,101 @@ textarea.input { resize: vertical; min-height: 74px; }
 .tgl.on { background: var(--blue); }
 .tgl.on::after { left: 22px; }
 
-/* ---- LiquidNavBar: BIOM's .global-nav glass pill (135deg white
-   .86 -> .62 gradient, white .95 rim, top-left light inset, blur 13px
-   saturate 1.35); the blue water travels inside it, on a canvas layer
-   UNDER the icons (they are never painted over). ---- */
-.lnav-bar {
+/* ---- Nimbus UI · LiquidNavbar "Waterline" — the owner's own component,
+   ported from the BIOM v122 vanilla port. The pill is CLEAR glass
+   (.nimbus-glass: backdrop blur, or the #nimbus-refract SVG displacement
+   on desktop Chromium); the water is the WebGL canvas (.nimbus-water)
+   inside the pill, settled around the active item — no travelling ball,
+   no blue slab. Without WebGL the .nimbus-drop CSS element carries the
+   indicator (data-gl="off"). Item colours are the component's own:
+   --n-fg / --n-fg-soft (BIOM bottom-nav override values). ---- */
+.nimbus-nav {
+  --n-tint: rgba(255, 255, 255, .88);
+  --n-fg: #081C2C;
+  --n-fg-soft: rgba(8, 28, 44, .80);
+  --n-rim: rgba(255, 255, 255, .95);
   position: relative;
   width: min(460px, calc(100vw - 28px));
+  display: flex;
+  gap: 2px;
+  padding: 6px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .62));
-  border: 1px solid rgba(255, 255, 255, .95);
-  box-shadow: inset 1.5px 1.5px 0 #fff, 0 18px 36px rgba(64, 105, 138, .24);
-  -webkit-backdrop-filter: blur(13px) saturate(1.35);
-  backdrop-filter: blur(13px) saturate(1.35);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
 }
-.lnav-liquid {
-  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
-  pointer-events: none; z-index: 0;
+.nimbus-glass {
+  position: absolute; inset: 0; border-radius: inherit; z-index: 0; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .94) 0%, rgba(255, 255, 255, .88) 55%, rgba(233, 245, 253, .90) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12) brightness(1.02);
+  backdrop-filter: blur(10px) saturate(1.12) brightness(1.02);
+  box-shadow: inset 0 1px 1px #ffffff, inset 0 0 0 1px rgba(140, 175, 205, .35),
+    0 14px 30px -12px rgba(31, 80, 120, .35), 0 3px 8px rgba(31, 80, 120, .14);
+  pointer-events: none;
 }
-.lnav-liquid canvas { display: block; width: 100%; height: 100%; }
-.lnav-items {
-  position: relative; z-index: 1;
-  display: flex; list-style: none; margin: 0; padding: 6px 8px;
+.nimbus-nav[data-refract="on"] .nimbus-glass {
+  -webkit-backdrop-filter: url(#nimbus-refract) blur(2px) saturate(1.12) brightness(1.02);
+  backdrop-filter: url(#nimbus-refract) blur(2px) saturate(1.12) brightness(1.02);
 }
-.lnav-items > li { flex: 1; display: flex; }
-.lnav-item {
-  flex: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  height: 64px; padding: 0;
-  background: none; border: 0; border-radius: 999px; cursor: pointer;
-  color: var(--muted); /* resting icons + labels: BIOM muted, by their own colour */
+.nimbus-water { position: absolute; left: -14px; top: -14px; z-index: 1; pointer-events: none; }
+.nimbus-nav[data-gl="off"] .nimbus-water { display: none; }
+.nimbus-drop {
+  display: none; position: absolute; top: 6px; bottom: 6px; left: 0;
+  border-radius: 999px; z-index: 1; pointer-events: none; overflow: hidden;
+  will-change: transform, width;
+  background: radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 55%), rgba(214, 238, 252, .72);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -2px 6px rgba(0, 120, 210, .25),
+    inset 0 0 0 1px rgba(140, 190, 235, .65), 0 6px 16px -6px rgba(0, 70, 140, .40);
+}
+/* no-WebGL fallback: a slow light band sweeps the CSS drop so it still
+   reads as living liquid where GL never starts */
+.nimbus-drop::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, .55) 48%, rgba(255, 255, 255, .06) 57%, rgba(255, 255, 255, 0) 70%);
+  transform: translateX(-130%);
+  animation: nimbusSheen 3.8s ease-in-out infinite;
+}
+@keyframes nimbusSheen { 0% { transform: translateX(-130%); } 55%, 100% { transform: translateX(130%); } }
+.nimbus-nav[data-gl="off"] .nimbus-drop { display: block; }
+.nimbus-nav .nav-item {
+  position: relative; z-index: 2;
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  height: 58px; padding: 0;
+  background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+  color: var(--n-fg-soft);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: color .25s ease;
+  transition: color .25s;
 }
-/* The active icon turns BIOM blue-deep by its own colour — deep enough
-   to stay readable over the drop it stands in. The label follows it. */
-.lnav-item[data-on="1"] { color: var(--accent-deep); }
-.lnav-ic {
-  position: relative; display: block; width: 24px; height: 24px;
-  transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
+.nimbus-nav .nav-item:hover, .nimbus-nav .nav-item.active { color: var(--n-fg); }
+.nimbus-nav .nav-item.active { background: transparent; box-shadow: none; }
+.nimbus-nav .nav-item:focus-visible { outline: 2px solid #00A2FF; outline-offset: 2px; }
+.nimbus-label { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+/* per-icon tap fx (the component's own) */
+.nv-ico { position: relative; display: inline-flex; flex: none; line-height: 0; }
+.nv-ico svg { width: 24px; height: 24px; display: block; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.nimbus-nav .nav-item.active .nv-ico svg { transform: translateY(-1px) scale(1.08); }
+.nv-ico[data-fx="pop"] svg { animation: nvPop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes nvPop { 0% { transform: scale(.72); } 60% { transform: scale(1.2); } 100% { transform: translateY(-1px) scale(1.08); } }
+.nv-ico[data-fx="drop"] svg { animation: nvDrop .95s cubic-bezier(.4, 0, .3, 1) both; transform-origin: 50% 100%; }
+@keyframes nvDrop { 0% { transform: translateY(-1px); } 26% { transform: translateY(-13px) scale(.88, 1.12); } 46% { transform: translateY(3px) scale(1.3, .68); } 62% { transform: translateY(-3px) scale(.92, 1.08); } 80% { transform: translateY(0) scale(1.04, .97); } 100% { transform: translateY(-1px) scale(1.08); } }
+.nv-ico[data-fx="drop"]::before, .nv-ico[data-fx="drop"]::after {
+  content: ""; position: absolute; bottom: 0; left: 50%; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none;
 }
-.lnav-item[data-on="1"] .lnav-ic { transform: translateY(-1px) scale(1.07); }
-.lnav-ic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-.lnav-item:focus-visible { outline: none; }
-.lnav-item:focus-visible .lnav-ic::after {
-  content: ""; position: absolute; inset: -9px;
-  border-radius: 999px; outline: 2px solid var(--lnav-acc, #2B7FC4);
-}
-.lnav-label { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+.nv-ico[data-fx="drop"]::before { animation: nvSplashL .95s ease-out both; }
+.nv-ico[data-fx="drop"]::after { animation: nvSplashR .95s ease-out both; }
+@keyframes nvSplashL { 0%, 44% { opacity: 0; transform: none; } 50% { opacity: .9; transform: translate(-5px, -6px); } 75%, 100% { opacity: 0; transform: translate(-11px, 1px) scale(.4); } }
+@keyframes nvSplashR { 0%, 44% { opacity: 0; transform: none; } 50% { opacity: .9; transform: translate(5px, -7px); } 75%, 100% { opacity: 0; transform: translate(12px, 1px) scale(.4); } }
+.nv-ico[data-fx="spin"] svg { animation: nvSpin 1s cubic-bezier(.2, .75, .25, 1) both; }
+@keyframes nvSpin { 0% { transform: perspective(80px) rotateY(0); } 100% { transform: perspective(80px) rotateY(360deg) translateY(-1px) scale(1.08); } }
+.nv-ico[data-fx="glow"] svg { animation: nvHop .8s cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 50% 100%; }
+@keyframes nvHop { 0% { transform: none; } 30% { transform: translateY(-5px) scale(1.04, .96); } 55% { transform: translateY(0) scale(1.12, .88); } 75% { transform: translateY(-2px) scale(.98, 1.04); } 100% { transform: translateY(-1px) scale(1.08); } }
+.nv-ico[data-fx="wave"] svg { animation: nvWave .9s ease-in-out both; transform-origin: 50% 92%; }
+@keyframes nvWave { 0% { transform: none; } 20% { transform: rotate(-15deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(4deg); } 100% { transform: translateY(-1px) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) {
-  .lnav-ic { transition: none; }
-  .lnav-item[data-on="1"] .lnav-ic { transform: none; }
+  .nimbus-drop::after { animation: none; }
+  .nv-ico svg, .nv-ico::before, .nv-ico::after { animation: none !important; transition: none; }
 }
