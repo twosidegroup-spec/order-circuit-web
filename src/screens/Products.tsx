@@ -1,7 +1,6 @@
 import * as React from "react";
 import { api, taka, type Product } from "../api";
 import { Sheet, useLoad, Loading, ErrorState, act } from "../ui";
-import { LiquidButton } from "../components/LiquidButton";
 
 function ProductForm({
   initial,
@@ -174,7 +173,7 @@ export default function Products() {
       </div>
 
       <div style={{ display: "flex", justifyContent: "center", marginTop: 22 }}>
-        <LiquidButton onClick={() => setShowAdd(true)}>+ Add Product</LiquidButton>
+        <button className="btn primary" style={{ padding: "11px 24px", fontSize: 14 }} onClick={() => setShowAdd(true)}>+ Add Product</button>
       </div>
 
       {showAdd && (

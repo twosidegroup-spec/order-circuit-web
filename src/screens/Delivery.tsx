@@ -1,7 +1,6 @@
 import * as React from "react";
 import { api, taka } from "../api";
 import { useLoad, Loading, ErrorState, act, deliveryPill } from "../ui";
-import { LiquidButton } from "../components/LiquidButton";
 
 export default function Delivery() {
   const { data, error, loading, reload } = useLoad(async () => {
@@ -67,13 +66,14 @@ export default function Delivery() {
                     </div>
                   )}
                   <div style={{ display: "flex", justifyContent: "center", marginTop: 13 }}>
-                    <LiquidButton
-                      size="lg"
+                    <button
+                      className="btn primary"
+                      style={{ padding: "11px 30px", fontSize: 14.5 }}
                       disabled={busyId === d.id}
                       onClick={() => run(d.id, () => api.dispatchDelivery(d.id))}
                     >
                       {busyId === d.id ? "Sending…" : "Send"}
-                    </LiquidButton>
+                    </button>
                   </div>
                 </div>
               ))}

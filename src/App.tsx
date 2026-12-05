@@ -1,7 +1,6 @@
 import * as React from "react";
 import { api, loadToken, clearToken, warmUp } from "./api";
 import LiquidNavBar from "./components/LiquidNavBar";
-import { GlassFilter } from "./components/LiquidButton";
 import Auth from "./screens/Auth";
 import Home from "./screens/Home";
 import Orders, { OrderDetailSheet } from "./screens/Orders";
@@ -59,7 +58,6 @@ export default function App() {
             The engine sleeps when idle — the first open can take up to a minute.
           </div>
         </div>
-        <GlassFilter />
       </div>
     );
   }
@@ -68,7 +66,6 @@ export default function App() {
     return (
       <>
         <Auth onAuthed={() => setAuthed(true)} />
-        <GlassFilter />
       </>
     );
   }
@@ -104,7 +101,6 @@ export default function App() {
       <div className="navdock">
         <LiquidNavBar accent="#2E7CF6" activeIndex={tab} onChange={setTab} />
       </div>
-      <GlassFilter />
     </>
   );
 }
