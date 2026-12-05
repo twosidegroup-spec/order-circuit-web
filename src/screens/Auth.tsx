@@ -2,16 +2,14 @@ import * as React from "react";
 import { api, saveToken, ApiError } from "../api";
 
 /**
- * Setup / Login — mirrors the Android auth flow exactly:
- * login is the default; a 409 "Not set up yet" flips to setup mode;
- * a 403 in setup mode reveals the optional setup-token field (the same
- * gate the engine's own /setup page uses).
+ * Setup / Login — mirrors the Android auth flow:
+ * login is the default; a 409 "Not set up yet" flips to setup mode.
+ * Setup is password-only — sellers never see a token (owner decision
+ * 2026-12-05).
  */
 export default function Auth({ onAuthed }: { onAuthed: () => void }) {
   const [mode, setMode] = React.useState<"login" | "setup">("login");
   const [password, setPassword] = React.useState("");
-  const [setupToken, setSetupToken] = React.useState("");
-  const [showToken, setShowToken] = React.useState(false);
   const [err, setErr] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
@@ -26,7 +24,7 @@ export default function Auth({ onAuthed }: { onAuthed: () => void }) {
     try {
       const r =
         mode === "setup"
-          ? await api.setup(password, showToken ? setupToken : undefined)
+          ? await api.setup(password)
           : await api.login(password);
       saveToken(r.token);
       onAuthed();
@@ -38,9 +36,6 @@ export default function Auth({ onAuthed }: { onAuthed: () => void }) {
       } else if (ex instanceof ApiError && mode === "setup" && ex.code === 409) {
         setMode("login");
         setErr("Password already set — log in with it.");
-      } else if (ex instanceof ApiError && mode === "setup" && ex.code === 403) {
-        setShowToken(true);
-        setErr("This engine asks for a setup token. Enter it below and try again.");
       } else {
         setErr(ex instanceof Error ? ex.message : "Something went wrong.");
       }
@@ -80,20 +75,6 @@ export default function Auth({ onAuthed }: { onAuthed: () => void }) {
               placeholder="At least 6 characters"
             />
           </div>
-          {mode === "setup" && showToken && (
-            <div className="field">
-              <label htmlFor="st">Setup token</label>
-              <input
-                id="st"
-                className="input"
-                type="password"
-                autoComplete="off"
-                value={setupToken}
-                onChange={(e) => setSetupToken(e.target.value)}
-                placeholder="Setup token"
-              />
-            </div>
-          )}
           <button
             className="btn primary"
             type="submit"

@@ -227,9 +227,9 @@ export interface InboxSummary {
 // ---------------------------------------------------------------------------
 
 export const api = {
-  setup: (password: string, setupToken?: string) =>
+  setup: (password: string) =>
     request<{ ok: boolean; token: string }>("POST", "/api/setup",
-      { password, ...(setupToken ? { setup_token: setupToken } : {}) }, false),
+      { password }, false),
   login: (password: string) =>
     request<{ ok: boolean; token: string }>("POST", "/api/login", { password }, false),
   authCheck: () => request<{ ok: boolean }>("GET", "/api/auth/check"),
