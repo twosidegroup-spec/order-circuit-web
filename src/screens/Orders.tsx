@@ -1,10 +1,10 @@
 import * as React from "react";
 import {
-  api, taka, timeOf, dateOf,
+  api, taka, timeOf, dateOf, ApiError,
   type OrderDetail, type Provider, type Zone,
 } from "../api";
 import {
-  Sheet, useLoad, Loading, ErrorState, act,
+  Sheet, useLoad, Loading, ErrorState, act, toast,
   orderBucket, bucketPill, deliveryPill, itemsLine, type OrderBucket,
 } from "../ui";
 import NimbusNavBar from "../components/NimbusNavBar";
@@ -104,7 +104,7 @@ function BookForm({ detail, onDone }: { detail: OrderDetail; onDone: () => void 
 }
 
 export function OrderDetailSheet({ orderId, onClose }: { orderId: number; onClose: () => void }) {
-  const { data, error, loading, reload } = useLoad(() => api.orderDetail(orderId), [orderId]);
+  const { data, error, loading, reload, setData } = useLoad(() => api.orderDetail(orderId), [orderId]);
   const [err, setErr] = React.useState("");
   const [showBook, setShowBook] = React.useState(false);
   const [amount, setAmount] = React.useState("");
@@ -120,6 +120,30 @@ export function OrderDetailSheet({ orderId, onClose }: { orderId: number; onClos
     const ok = await act(setErr, fn);
     setBusy(false);
     if (ok) reload();
+  }
+
+  /** Delivery status advances are simple value changes — optimistic:
+      the pill moves instantly, the call reconciles silently, and a
+      failure rolls the sheet back with a small toast. */
+  async function advanceDel(status: string, codCollected?: boolean) {
+    if (!d || !d.delivery) return;
+    const prev = d;
+    const delId = d.delivery.id;
+    setData({
+      ...d,
+      delivery: {
+        ...d.delivery,
+        status,
+        ...(codCollected !== undefined ? { cod_collected: codCollected } : {}),
+      },
+    });
+    try {
+      const updated = await api.setDeliveryStatus(delId, status, codCollected);
+      setData((cur) => (cur ? { ...cur, delivery: updated } : cur));
+    } catch (e) {
+      setData(prev);
+      toast(e instanceof ApiError ? e.message : "Couldn't update that delivery — it was put back.");
+    }
   }
 
   return (
@@ -235,22 +259,22 @@ export function OrderDetailSheet({ orderId, onClose }: { orderId: number; onClos
                   </button>
                 )}
                 {del.status === "BOOKED" && (
-                  <button className="btn soft" disabled={busy} onClick={() => run(() => api.setDeliveryStatus(del.id, "HANDED_OVER"))}>
+                  <button className="btn soft" onClick={() => advanceDel("HANDED_OVER")}>
                     Handed over
                   </button>
                 )}
                 {del.status === "HANDED_OVER" && (
-                  <button className="btn soft" disabled={busy} onClick={() => run(() => api.setDeliveryStatus(del.id, "IN_TRANSIT"))}>
+                  <button className="btn soft" onClick={() => advanceDel("IN_TRANSIT")}>
                     In transit
                   </button>
                 )}
                 {del.status === "IN_TRANSIT" && (
-                  <button className="btn soft" disabled={busy} onClick={() => run(() => api.setDeliveryStatus(del.id, "DELIVERED", true))}>
+                  <button className="btn soft" onClick={() => advanceDel("DELIVERED", true)}>
                     Delivered (COD collected)
                   </button>
                 )}
                 {["BOOKED", "HANDED_OVER", "IN_TRANSIT"].includes(del.status) && (
-                  <button className="btn danger" disabled={busy} onClick={() => run(() => api.setDeliveryStatus(del.id, "RETURNED"))}>
+                  <button className="btn danger" onClick={() => advanceDel("RETURNED")}>
                     Returned
                   </button>
                 )}

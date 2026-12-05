@@ -1,5 +1,6 @@
 import * as React from "react";
 import { api, loadToken, clearToken, warmUp } from "./api";
+import { ToastHost } from "./ui";
 import NimbusNavBar from "./components/NimbusNavBar";
 import GlassFilter from "./components/GlassFilter";
 import Auth from "./screens/Auth";
@@ -101,6 +102,7 @@ export default function App() {
         <OrderDetailSheet orderId={openOrderId} onClose={() => setOpenOrderId(null)} />
       )}
 
+      <ToastHost />
       <div className="navdock">
         <NimbusNavBar activeIndex={tab} onChange={setTab} />
       </div>

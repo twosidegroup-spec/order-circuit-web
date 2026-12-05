@@ -78,7 +78,7 @@ async function answer(raw: string): Promise<Msg[]> {
           lines.push(`• ${it.customer} (${it.channel}): ${it.last_customer_message}`)
         );
       }
-      lines.push("Open Assistant Team to read, approve or answer.");
+      lines.push("Open the Approvals tab here in Assistant to read, approve or answer.");
       return [bot(lines.join("\n"))];
     }
     // Stock

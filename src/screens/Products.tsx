@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, taka, type Product } from "../api";
-import { Sheet, useLoad, Loading, ErrorState, act } from "../ui";
+import { Sheet, useLoad, Loading, ErrorState, act, toast } from "../ui";
 
 function ProductForm({
   initial,
@@ -96,8 +96,75 @@ export default function Products() {
   const [q, setQ] = React.useState("");
   const [showAdd, setShowAdd] = React.useState(false);
   const [editing, setEditing] = React.useState<Product | null>(null);
-  const [err, setErr] = React.useState("");
-  const [busyId, setBusyId] = React.useState<number | null>(null);
+
+  /* ---- optimistic stock steppers ------------------------------------
+     The number moves the instant a stepper is tapped; the API call
+     happens in the background. Rapid taps coalesce (300ms debounce per
+     product) into a single delta call against the engine's relative
+     stock endpoint; the server's returned product silently reconciles
+     the display. On failure the value rolls back to the last
+     server-confirmed stock and a small toast explains. No spinner, no
+     disabled state, no list reload — ever — for these micro-actions. */
+  const [stocks, setStocks] = React.useState<Record<number, number>>({});
+  const confirmedRef = React.useRef<Record<number, number>>({});
+  const pendingRef = React.useRef<Record<number, number>>({});
+  const flightRef = React.useRef<Set<number>>(new Set());
+  const timerRef = React.useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+  React.useEffect(() => {
+    if (!data) return;
+    setStocks((prev) => {
+      const next = { ...prev };
+      for (const p of data) {
+        confirmedRef.current[p.id] = p.stock;
+        if (!flightRef.current.has(p.id) && !(pendingRef.current[p.id] ?? 0)) {
+          next[p.id] = p.stock;
+        }
+      }
+      return next;
+    });
+  }, [data]);
+
+  React.useEffect(
+    () => () => {
+      Object.values(timerRef.current).forEach(clearTimeout);
+    },
+    []
+  );
+
+  const flushStock = React.useCallback((id: number) => {
+    if (flightRef.current.has(id)) return;
+    const delta = pendingRef.current[id] ?? 0;
+    if (!delta) return;
+    pendingRef.current[id] = 0;
+    flightRef.current.add(id);
+    api
+      .adjustStock(id, delta)
+      .then((prod) => {
+        confirmedRef.current[id] = prod.stock;
+        flightRef.current.delete(id);
+        const rest = pendingRef.current[id] ?? 0;
+        setStocks((m) => ({ ...m, [id]: prod.stock + rest }));
+        if (rest) flushStock(id);
+      })
+      .catch(() => {
+        flightRef.current.delete(id);
+        pendingRef.current[id] = 0;
+        setStocks((m) => ({ ...m, [id]: confirmedRef.current[id] ?? m[id] }));
+        toast("Couldn't update the stock — it was put back. Check your connection and try again.");
+      });
+  }, []);
+
+  function step(p: Product, delta: number) {
+    const cur = stocks[p.id] ?? p.stock;
+    const next = Math.max(0, cur + delta);
+    if (next === cur) return;
+    setStocks((m) => ({ ...m, [p.id]: next }));
+    pendingRef.current[p.id] = (pendingRef.current[p.id] ?? 0) + (next - cur);
+    const t = timerRef.current[p.id];
+    if (t) clearTimeout(t);
+    timerRef.current[p.id] = setTimeout(() => flushStock(p.id), 300);
+  }
 
   const shown = (data ?? []).filter(
     (p) =>
@@ -105,14 +172,6 @@ export default function Products() {
       (p.scan_code ?? "").toLowerCase().includes(q.toLowerCase()) ||
       (p.sku ?? "").toLowerCase().includes(q.toLowerCase())
   );
-
-  async function step(p: Product, delta: number) {
-    if (delta < 0 && p.stock <= 0) return;
-    setBusyId(p.id);
-    const ok = await act(setErr, () => api.adjustStock(p.id, delta));
-    setBusyId(null);
-    if (ok) reload();
-  }
 
   return (
     <div className="page">
@@ -126,7 +185,6 @@ export default function Products() {
         onChange={(e) => setQ(e.target.value)}
         style={{ borderRadius: 999, paddingLeft: 18 }}
       />
-      {err && <div className="err" style={{ marginTop: 12 }}>{err}</div>}
 
       {loading && <Loading text="Loading products…" />}
       {error !== null && error !== undefined && !data && <ErrorState error={error} onRetry={reload} />}
@@ -136,40 +194,43 @@ export default function Products() {
         </div>
       )}
       <div className="stack" style={{ marginTop: 14 }}>
-        {shown.map((p) => (
-          <div key={p.id} className="card listcard">
-            <div className="head">
-              <div>
-                <div className="name">{p.name}</div>
-                <div className="sub">
-                  {p.scan_code ?? p.sku ?? "No code"} · {taka(p.price_taka)}
-                  {p.cost_taka != null ? ` · cost ${taka(p.cost_taka)}` : ""}
+        {shown.map((p) => {
+          const stock = stocks[p.id] ?? p.stock;
+          return (
+            <div key={p.id} className="card listcard">
+              <div className="head">
+                <div>
+                  <div className="name">{p.name}</div>
+                  <div className="sub">
+                    {p.scan_code ?? p.sku ?? "No code"} · {taka(p.price_taka)}
+                    {p.cost_taka != null ? ` · cost ${taka(p.cost_taka)}` : ""}
+                  </div>
                 </div>
+                {stock === 0 ? (
+                  <span className="st flag">Stock out</span>
+                ) : stock <= p.low_stock_threshold ? (
+                  <span className="st ready">Low stock</span>
+                ) : (
+                  <span className="st done">In stock</span>
+                )}
               </div>
-              {p.stock === 0 ? (
-                <span className="st flag">Stock out</span>
-              ) : p.low_stock ? (
-                <span className="st ready">Low stock</span>
-              ) : (
-                <span className="st done">In stock</span>
-              )}
-            </div>
-            <div className="foot">
-              <span className="stepper">
-                <button disabled={busyId === p.id || p.stock <= 0} onClick={() => step(p, -1)} aria-label="Remove one">
-                  −
+              <div className="foot">
+                <span className="stepper">
+                  <button onClick={() => step(p, -1)} aria-label="Remove one">
+                    −
+                  </button>
+                  <span className="qty">{stock}</span>
+                  <button onClick={() => step(p, 1)} aria-label="Add one">
+                    +
+                  </button>
+                </span>
+                <button className="btn soft small" onClick={() => setEditing(p)}>
+                  Edit
                 </button>
-                <span className="qty">{p.stock}</span>
-                <button disabled={busyId === p.id} onClick={() => step(p, 1)} aria-label="Add one">
-                  +
-                </button>
-              </span>
-              <button className="btn soft small" onClick={() => setEditing(p)}>
-                Edit
-              </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div style={{ display: "flex", justifyContent: "center", marginTop: 22 }}>

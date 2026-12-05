@@ -52,13 +52,14 @@
     inset 0 0 6px 6px rgba(0, 0, 0, .12), inset 0 0 2px 2px rgba(0, 0, 0, .06),
     0 0 12px rgba(255, 255, 255, .15);
   --liquid-backdrop: blur(14px) saturate(1.45) brightness(1.03);
-  --liquid-clear-bg: linear-gradient(180deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .30) 52%, rgba(208, 236, 252, .42) 100%);
-  /* Blue-water tint of the same recipe: BIOM's deep stops (the Revenue
-     card family) at near-full alpha so white text holds >= 4.5:1
-     (mid-stop #1F639E measures ~6.3:1), with the recipe's white sheen
-     confined to the top edge. */
-  --liquid-blue-bg: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 42%),
-    linear-gradient(180deg, rgba(33, 114, 183, .95) 0%, rgba(31, 99, 158, .97) 58%, rgba(26, 90, 143, .98) 100%);
+  --liquid-clear-bg: linear-gradient(180deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .40) 52%, rgba(214, 238, 252, .50) 100%);
+  /* Milky blue tint of the same recipe (owner's button references,
+     2026-12-05): buttons are LIGHT, CLEAR, EDGE-DEFINED glass — never
+     saturated fills. Primary = clear glass with only a faint milky blue
+     whisper, deep-blue text (#12507F on this pale fill ≈ 5:1), and a
+     very soft blue under-glow. */
+  --liquid-blue-bg: linear-gradient(180deg, rgba(240, 249, 255, .92) 0%, rgba(205, 233, 252, .66) 52%, rgba(168, 214, 245, .72) 100%);
+  --liquid-rose-bg: linear-gradient(180deg, rgba(255, 244, 247, .92) 0%, rgba(253, 214, 226, .66) 55%, rgba(250, 196, 214, .72) 100%);
 }
 
 @supports (backdrop-filter: url(#container-glass)) {
@@ -99,7 +100,7 @@ input, select, textarea { font-family: inherit; }
 .pagetitle { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .iconchip {
-  width: 42px; height: 42px; border-radius: 50%; background: var(--liquid-clear-bg); border: 1px solid rgba(255, 255, 255, .55); cursor: pointer;
+  width: 42px; height: 42px; border-radius: 50%; background: var(--liquid-clear-bg); border: 1px solid rgba(110, 160, 200, .42); cursor: pointer;
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
   box-shadow: var(--liquid-stack); color: var(--ink-soft);
@@ -205,21 +206,26 @@ input, select, textarea { font-family: inherit; }
 .listcard .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; gap: 10px; }
 .listcard .total { font-size: 16px; font-weight: 800; }
 
-/* ---- Buttons: the owner's Liquid Glass Button recipe, applied to
-   EVERY action button (owner order 2026-12-05). One recipe — the
-   layered inset-shadow stack + refracting glass backdrop — in two
-   tints: blue-water for primary actions, clear glass for the rest.
-   .btn.soft and .btn.ghost are the clear tint; .btn.danger is the
-   same recipe in a rose tint. ---- */
+/* ---- Buttons: LIGHT, CLEAR, EDGE-DEFINED liquid glass (owner's two
+   reference images, 2026-12-05). The button is defined by its glass
+   EDGE — a thin, slightly deeper-tinted 1px rim, a bright inner
+   highlight along the top, a whisper of inner refraction low in the
+   body (the liquid stack's inset shading) — over a milky translucent
+   fill (lighter at the top, a touch deeper at the bottom), with a
+   soft tinted glow floating under it. Text is a DEEP shade of the
+   tint, never white, never a saturated fill. .btn.soft / .btn.ghost
+   are the plain clear glass; .btn.primary adds the faint milky blue
+   whisper; .btn.danger is the milky rose. ---- */
 .btn {
   position: relative;
   cursor: pointer; border-radius: 999px; font-weight: 700;
   padding: 9px 18px; font-size: 13.5px;
-  border: 1px solid rgba(255, 255, 255, .55);
+  border: 1px solid rgba(110, 160, 200, .45);
   background: var(--liquid-clear-bg); color: var(--ink);
   -webkit-backdrop-filter: var(--liquid-backdrop);
   backdrop-filter: var(--liquid-backdrop);
-  box-shadow: var(--liquid-stack);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--liquid-stack),
+    0 10px 22px rgba(64, 105, 138, .16);
   transition: transform .3s ease, opacity .2s ease;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -227,18 +233,20 @@ input, select, textarea { font-family: inherit; }
 }
 .btn:active { transform: scale(.97); }
 .btn.primary {
-  background: var(--liquid-blue-bg); color: #fff;
-  border-color: rgba(196, 231, 253, .55);
-  box-shadow: var(--liquid-stack), 0 12px 24px rgba(43, 127, 196, .38), 0 4px 10px rgba(31, 99, 158, .22);
+  background: var(--liquid-blue-bg); color: #12507F;
+  border-color: rgba(70, 135, 190, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), var(--liquid-stack),
+    0 14px 30px rgba(43, 127, 196, .30), 0 4px 10px rgba(31, 99, 158, .14);
 }
 .btn.soft {
   background: var(--liquid-clear-bg); color: var(--ink);
 }
 .btn.ghost { background: var(--liquid-clear-bg); color: var(--ink-soft); }
 .btn.danger {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, rgba(253, 214, 226, .88) 0%, rgba(250, 196, 214, .82) 100%);
-  color: #9C1C44; border-color: rgba(255, 255, 255, .6);
+  background: var(--liquid-rose-bg);
+  color: #9C1C44; border-color: rgba(190, 80, 115, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--liquid-stack),
+    0 14px 28px rgba(190, 60, 100, .22), 0 4px 10px rgba(156, 28, 68, .10);
 }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn:disabled:hover { transform: none; }
@@ -277,7 +285,7 @@ textarea.input { resize: vertical; min-height: 74px; }
    size; the blur path of the recipe, as in the source's fallback) */
 .stepper { display: flex; align-items: center; gap: 9px; }
 .stepper button {
-  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55);
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(110, 160, 200, .42);
   background: var(--liquid-clear-bg);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
@@ -368,7 +376,7 @@ textarea.input { resize: vertical; min-height: 74px; }
 .chatbar .input { flex: 1; }
 .sugchips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
 .sugchips button {
-  border: 1px solid rgba(255, 255, 255, .55); background: var(--liquid-clear-bg); border-radius: 999px; padding: 7px 12px;
+  border: 1px solid rgba(110, 160, 200, .42); background: var(--liquid-clear-bg); border-radius: 999px; padding: 7px 12px;
   font-size: 12.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
   -webkit-backdrop-filter: var(--liquid-backdrop);
   backdrop-filter: var(--liquid-backdrop);
@@ -397,10 +405,56 @@ textarea.input { resize: vertical; min-height: 74px; }
 }
 
 .switchrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--divider); }
+
+/* toast — small, brief, unobtrusive (optimistic-update rollbacks) */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 90;
+  max-width: calc(100vw - 48px); text-align: center;
+  background: rgba(8, 28, 44, .92); color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1.4;
+  padding: 9px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: 0 12px 26px rgba(8, 28, 44, .35);
+  animation: toastin .25s ease;
+}
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* profile (More as a Facebook-style profile, owner order 2026-12-05) */
+.profile-cover {
+  height: 118px; border-radius: 24px; position: relative; overflow: hidden;
+  background: linear-gradient(120deg, #7FB9E6 0%, #2B7FC4 55%, #1F639E 100%);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -18px 30px rgba(14, 74, 128, .28),
+    0 12px 24px rgba(43, 127, 196, .28);
+}
+.profile-cover::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 18% -30%, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(circle at 88% 130%, rgba(168, 214, 245, .5) 0%, rgba(168, 214, 245, 0) 55%);
+}
+.profile-ava {
+  width: 88px; height: 88px; border-radius: 50%;
+  margin: -44px auto 0; position: relative; z-index: 1;
+  background: var(--orb-bg); border: 3px solid rgba(255, 255, 255, .98);
+  box-shadow: var(--orb-shadow);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; font-weight: 800; color: var(--blue-deep);
+}
+.profile-name { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: -.01em; margin-top: 10px; }
+.profile-sub { text-align: center; color: var(--muted); font-size: 12.5px; font-weight: 600; margin-top: 3px; }
+.profile-linkrow { display: flex; justify-content: center; margin-top: 10px; }
+.profile-link {
+  font-size: 12px; font-weight: 700; color: var(--blue-deep); text-decoration: none;
+  background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .85);
+  padding: 5px 12px; border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 10px rgba(64, 105, 138, .12);
+}
 .switchrow:last-child { border-bottom: none; }
 .tgl {
   width: 46px; height: 27px; border-radius: 999px; cursor: pointer; flex: none;
-  border: 1px solid rgba(255, 255, 255, .55);
+  border: 1px solid rgba(110, 160, 200, .42);
   background: var(--liquid-clear-bg); position: relative; transition: background .2s ease;
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
@@ -504,6 +558,10 @@ textarea.input { resize: vertical; min-height: 74px; }
 }
 .nimbus-tabs .nimbus-label { font-size: 13.5px; font-weight: 700; letter-spacing: 0; }
 .nimbus-tabs .nimbus-drop { top: 5px; bottom: 5px; }
+/* compact tabs — five short labels in one row (Assistant hub) */
+.nimbus-tabs.compact .nav-item { height: 38px; }
+.nimbus-tabs.compact .nimbus-label { font-size: 12px; }
+.nimbus-tabs.compact .nimbus-drop { top: 5px; bottom: 5px; }
 /* per-icon tap fx (the component's own) */
 .nv-ico { position: relative; display: inline-flex; flex: none; line-height: 0; }
 .nv-ico svg { width: 24px; height: 24px; display: block; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }

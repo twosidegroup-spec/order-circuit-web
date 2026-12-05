@@ -1,9 +1,11 @@
 import * as React from "react";
-import { api, taka } from "../api";
-import { useLoad, Loading, ErrorState, act, deliveryPill } from "../ui";
+import { api, taka, ApiError, type DeliveryInfo } from "../api";
+import { useLoad, Loading, ErrorState, act, deliveryPill, toast } from "../ui";
+
+type DeliveryRow = DeliveryInfo & { customer_name: string };
 
 export default function Delivery() {
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, loading, reload, setData } = useLoad(async () => {
     const [deliveries, providers, zones] = await Promise.all([
       api.deliveries(),
       api.providers(),
@@ -14,11 +16,43 @@ export default function Delivery() {
   const [err, setErr] = React.useState("");
   const [busyId, setBusyId] = React.useState<number | null>(null);
 
+  /** Multi-step actions (dispatch, courier refresh) keep their busy state. */
   async function run(id: number, fn: () => Promise<unknown>) {
     setBusyId(id);
     const ok = await act(setErr, fn);
     setBusyId(null);
     if (ok) reload();
+  }
+
+  /** Status advances are simple value changes — optimistic: the pill and
+      the row move instantly, the call reconciles silently in the
+      background, and a failure rolls the row back with a small toast. */
+  async function advance(d: DeliveryRow, status: string, codCollected?: boolean) {
+    const prev = data?.deliveries;
+    if (!prev) return;
+    setData((cur) =>
+      cur
+        ? {
+            ...cur,
+            deliveries: cur.deliveries.map((x) =>
+              x.id === d.id
+                ? { ...x, status, ...(codCollected !== undefined ? { cod_collected: codCollected } : {}) }
+                : x
+            ),
+          }
+        : cur
+    );
+    try {
+      const updated = await api.setDeliveryStatus(d.id, status, codCollected);
+      setData((cur) =>
+        cur
+          ? { ...cur, deliveries: cur.deliveries.map((x) => (x.id === d.id ? { ...x, ...updated } : x)) }
+          : cur
+      );
+    } catch (e) {
+      setData((cur) => (cur ? { ...cur, deliveries: prev } : cur));
+      toast(e instanceof ApiError ? e.message : "Couldn't update that delivery — it was put back.");
+    }
   }
 
   const ready = (data?.deliveries ?? []).filter((d) => d.status === "READY");
@@ -109,8 +143,7 @@ export default function Delivery() {
                     {d.status === "BOOKED" && (
                       <button
                         className="btn soft small"
-                        disabled={busyId === d.id}
-                        onClick={() => run(d.id, () => api.setDeliveryStatus(d.id, "HANDED_OVER"))}
+                        onClick={() => advance(d, "HANDED_OVER")}
                       >
                         Handed over
                       </button>
@@ -118,8 +151,7 @@ export default function Delivery() {
                     {d.status === "HANDED_OVER" && (
                       <button
                         className="btn soft small"
-                        disabled={busyId === d.id}
-                        onClick={() => run(d.id, () => api.setDeliveryStatus(d.id, "IN_TRANSIT"))}
+                        onClick={() => advance(d, "IN_TRANSIT")}
                       >
                         In transit
                       </button>
@@ -127,8 +159,7 @@ export default function Delivery() {
                     {d.status === "IN_TRANSIT" && (
                       <button
                         className="btn soft small"
-                        disabled={busyId === d.id}
-                        onClick={() => run(d.id, () => api.setDeliveryStatus(d.id, "DELIVERED", true))}
+                        onClick={() => advance(d, "DELIVERED", true)}
                       >
                         Delivered (COD collected)
                       </button>
@@ -136,8 +167,7 @@ export default function Delivery() {
                     {["BOOKED", "HANDED_OVER", "IN_TRANSIT"].includes(d.status) && (
                       <button
                         className="btn danger small"
-                        disabled={busyId === d.id}
-                        onClick={() => run(d.id, () => api.setDeliveryStatus(d.id, "RETURNED"))}
+                        onClick={() => advance(d, "RETURNED")}
                       >
                         Returned
                       </button>

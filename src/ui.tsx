@@ -113,6 +113,37 @@ export async function act(
   }
 }
 
+/* ---------- tiny toast (optimistic-update rollbacks, minor notes) ---------- */
+
+let toastSink: ((msg: string) => void) | null = null;
+
+/** Show a small, brief, unobtrusive note at the bottom of the screen. */
+export function toast(msg: string) {
+  toastSink?.(msg);
+}
+
+/** Mounted once at the app root; renders whatever toast() last sent. */
+export function ToastHost() {
+  const [note, setNote] = React.useState<{ id: number; msg: string } | null>(null);
+  React.useEffect(() => {
+    toastSink = (msg) => setNote({ id: Date.now() + Math.random(), msg });
+    return () => {
+      toastSink = null;
+    };
+  }, []);
+  React.useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote((n) => (n?.id === note.id ? null : n)), 2600);
+    return () => clearTimeout(t);
+  }, [note]);
+  if (!note) return null;
+  return (
+    <div key={note.id} className="toast" role="status">
+      {note.msg}
+    </div>
+  );
+}
+
 /* ---------- order / delivery display helpers ---------- */
 
 export type OrderBucket = "new" | "sent" | "done" | "flagged";

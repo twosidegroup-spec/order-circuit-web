@@ -1,15 +1,13 @@
 import * as React from "react";
-import { api } from "../api";
-import AssistantChat from "./AssistantChat";
-import Team from "./Team";
+import { api, ENGINE_URL } from "../api";
+import Assistant from "./Assistant";
 import Payments from "./Payments";
 import Settings from "./Settings";
 
-type Sub = "menu" | "chat" | "team" | "payments" | "settings";
+type Sub = "menu" | "assistant" | "payments" | "settings";
 
 const TITLES: Record<Exclude<Sub, "menu">, string> = {
-  chat: "Assistant",
-  team: "Assistant Team",
+  assistant: "Assistant",
   payments: "Payments",
   settings: "Settings",
 };
@@ -45,7 +43,7 @@ export default function More({
       <div className="page">
         <div className="titlebar">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button className="iconchip" onClick={() => setSub("menu")} aria-label="Back to More">
+            <button className="iconchip" onClick={() => setSub("menu")} aria-label="Back to profile">
               ←
             </button>
             <div className="pagetitle" style={{ fontSize: 22 }}>
@@ -53,8 +51,7 @@ export default function More({
             </div>
           </div>
         </div>
-        {sub === "chat" && <AssistantChat />}
-        {sub === "team" && <Team />}
+        {sub === "assistant" && <Assistant />}
         {sub === "payments" && <Payments />}
         {sub === "settings" && (
           <Settings shopName={shopName} setShopName={setShopName} onLogout={onLogout} />
@@ -63,26 +60,28 @@ export default function More({
     );
   }
 
+  const initial = (shopName.trim()[0] ?? "S").toUpperCase();
+
   return (
     <div className="page">
-      <div className="titlebar">
-        <div className="pagetitle">More</div>
+      {/* Facebook-style profile header: cover band, circular avatar
+          overlapping its lower edge, shop name centred below. */}
+      <div className="profile-cover" />
+      <div className="profile-ava" aria-hidden="true">{initial}</div>
+      <div className="profile-name">{shopName}</div>
+      <div className="profile-sub">Seller account</div>
+      <div className="profile-linkrow">
+        <a className="profile-link" href={`${ENGINE_URL}/order`} target="_blank" rel="noreferrer">
+          Public order page ↗
+        </a>
       </div>
-      <div className="card" style={{ padding: "4px 16px" }}>
-        <button className="menurow" onClick={() => setSub("chat")}>
+
+      <div className="card" style={{ padding: "4px 16px", marginTop: 20 }}>
+        <button className="menurow" onClick={() => setSub("assistant")}>
           <span>
             <span className="mt">Assistant</span>
             <span className="ms" style={{ display: "block" }}>
-              Ask about sales, stock and dues — answers from your live data
-            </span>
-          </span>
-          <span className="chev">›</span>
-        </button>
-        <button className="menurow" onClick={() => setSub("team")}>
-          <span>
-            <span className="mt">Assistant Team</span>
-            <span className="ms" style={{ display: "block" }}>
-              Approval Queue, Knowledge, Test Inbox, conversations
+              Chat, Approval Queue, Knowledge, Test Inbox, conversations — everything in one place
             </span>
           </span>
           {pending > 0 ? <span className="badge">{pending}</span> : <span className="chev">›</span>}
